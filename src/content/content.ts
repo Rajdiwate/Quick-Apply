@@ -1,0 +1,1 @@
+console.debug("quickapply content");
