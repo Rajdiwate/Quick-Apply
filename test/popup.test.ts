@@ -116,12 +116,15 @@ describe("popup", () => {
     expect($<HTMLInputElement>("#role").value).toBe("SDE II");
     expect($("#attachment").textContent).toContain("cv.pdf");
     expect($<HTMLButtonElement>("#send").disabled).toBe(true);
+    expect(visible("#sendHint")).toBe(true);
+    expect($("#sendHint").textContent).toContain("{{");
     $<HTMLInputElement>("#subject").value = "Re SDE II";
     $<HTMLInputElement>("#subject").dispatchEvent(new Event("input"));
     expect($<HTMLButtonElement>("#send").disabled).toBe(true);
     $<HTMLTextAreaElement>("#body").value = "Hi Jane";
     $<HTMLTextAreaElement>("#body").dispatchEvent(new Event("input"));
     expect($<HTMLButtonElement>("#send").disabled).toBe(false);
+    expect(visible("#sendHint")).toBe(false);
   });
 
   it("shows the duplicate warning and sends on Send anyway", async () => {

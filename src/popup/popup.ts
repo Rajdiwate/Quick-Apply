@@ -126,7 +126,9 @@ export async function initPopup(doc: Document, deps: PopupDeps): Promise<void> {
   $("previewBack").addEventListener("click", () => show("emailForm"));
 
   const refreshSend = () => {
-    sendButton.disabled = hasUnfilled(subject.value) || hasUnfilled(body.value);
+    const unfilled = hasUnfilled(subject.value) || hasUnfilled(body.value);
+    sendButton.disabled = unfilled;
+    $("sendHint").hidden = !unfilled;
   };
   subject.addEventListener("input", refreshSend);
   body.addEventListener("input", refreshSend);
