@@ -3,10 +3,22 @@
   "name": "QuickApply",
   "version": "0.1.0",
   "description": "Fill job forms and email recruiters from your own profile, with your review.",
-  "action": { "default_popup": "popup.html", "default_title": "QuickApply" },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArjNhvqSCbQ2vrshiCzjl3WgM14yfwCDFF/7yl4X2bbql2TPQut7oI9cbqiX2Y9hQYuz81r2K2MuRy1i2Od3AUl8Gq5DvmedqX/plEf2NANbQ6V94mPCHq8CA5i9YuVWiBYPI2tY1t1rgewfFqiHj1LhhdMmWoCO9xPVcBmFeGIVpH0f2sOhxMiO6HOIVNO2+iWPm4DRLWsvmgA4aruUCIRPLcXAsLNJBkw88R8RP0O1/WNsmaLomfB8aBfhkpGmWrJ7ukCoFh1b+br+UAoZ+vBK32iKJUw5+NXviYeEjFEa2GO6LNA3s+4ET4rEoPKwNnS2tQNvup9T4Z6bhkLz7IQIDAQAB",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "QuickApply"
+  },
   "options_page": "options.html",
-  "background": { "service_worker": "worker.js" },
-  "permissions": ["activeTab", "scripting", "storage", "unlimitedStorage", "identity"],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage",
+    "unlimitedStorage",
+    "identity"
+  ],
   "host_permissions": [
     "https://api.anthropic.com/*",
     "https://gmail.googleapis.com/*",

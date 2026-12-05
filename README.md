@@ -48,16 +48,10 @@ Sending through Gmail needs an OAuth client of your own.
 2. **OAuth consent screen**: External, publishing status Testing, and add your Gmail as a test
    user. Scopes: `https://www.googleapis.com/auth/gmail.send` and
    `https://www.googleapis.com/auth/userinfo.email`.
-3. Give the extension a stable ID. On `chrome://extensions`, click "Pack extension" with the
-   `dist/` folder as the root; this writes `dist.crx` and `dist.pem` next to it. Then:
-
-   ```bash
-   openssl rsa -in dist.pem -pubout -outform DER | openssl base64 -A
-   ```
-
-   Paste the output as `"key": "..."` in `manifest.json`, run `npm run build`, remove the
-   unpacked extension and load `dist/` again. The ID shown on the card is now fixed. Keep
-   `dist.pem` out of the repo (`.gitignore` covers `*.pem`).
+3. The extension already has a stable ID: `manifest.json` carries a public `key`, so loading
+   `dist/` unpacked always gives the same ID (shown on the extension's card). The matching
+   private key lives outside git in `me/quickapply-private-key.pem`; it is only needed to pack
+   the extension for the Web Store, which this project does not do.
 4. **Credentials → Create credentials → OAuth client ID**, type **Chrome Extension**, with that
    ID. Put the client ID into `manifest.json` under `oauth2.client_id`, rebuild, reload.
 5. In Settings, click "Sign in with Google" and accept the "unverified app" screen.
