@@ -2,11 +2,51 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>QuickApply settings</title>
 <link rel="stylesheet" href="options.css">
 </head>
 <body>
-<main id="app">QuickApply settings</main>
+<main>
+  <h1>QuickApply settings</h1>
+  <p class="muted">Everything here stays in this browser. Your profile and resume go to Anthropic when you fill a form or draft an email; emails go out through your Gmail.</p>
+
+  <section>
+    <label for="apiKey">Anthropic API key</label>
+    <input id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…">
+    <p class="help">From the Anthropic Console. Billed per use, separately from a Claude subscription.</p>
+  </section>
+
+  <section>
+    <label for="profile">About me</label>
+    <textarea id="profile" rows="18" spellcheck="false"></textarea>
+    <p class="help">Facts about you in your own words: contact details, links, work authorization, notice period, salary expectations, locations you'd relocate to, and answers you like to reuse for common questions. Replace the example text.</p>
+  </section>
+
+  <section>
+    <label for="templateSubject">Email template</label>
+    <input id="templateSubject" type="text" placeholder="Subject">
+    <textarea id="templateBody" rows="12" placeholder="Body"></textarea>
+    <p class="help">Any <code>{{word}}</code> is a blank Claude fills from the hiring post, for example <code>{{company}}</code>, <code>{{role}}</code> and <code>{{name}}</code>. Everything else is sent exactly as written.</p>
+  </section>
+
+  <section>
+    <label for="resume">Resume (PDF)</label>
+    <input id="resume" type="file" accept="application/pdf">
+    <p id="resumeInfo" class="help">No resume yet</p>
+  </section>
+
+  <section id="gmail">
+    <label>Gmail</label>
+    <p id="gmailStatus" class="help">Checking…</p>
+    <button id="gmailButton" type="button" class="secondary">Sign in with Google</button>
+  </section>
+
+  <div class="actions">
+    <button id="save" type="button">Save</button>
+    <span id="saved" class="muted" role="status"></span>
+  </div>
+</main>
 <script src="options.js"></script>
 </body>
 </html>
