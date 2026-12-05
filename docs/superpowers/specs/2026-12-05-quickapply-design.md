@@ -65,10 +65,12 @@ glance and one click, without leaving the LinkedIn tab.
   (below), and it only works with the Google account that the Chrome profile itself is signed
   into. The owner uses their personal Gmail for job hunting; if their everyday Chrome profile is
   signed into another account, they use a separate Chrome profile for this extension.
-- The repo is private, so the OAuth client ID and the fixed extension `key` are committed in
-  `manifest.json`. Neither is a secret by Google's definition; the API key and everything
-  personal still never enter the repo.
-- Lives at `~/Desktop/project/QuickApply/`, pushed to `github.com/Rajdiwate/QuickApply`, under
+- The OAuth client ID and the fixed extension `key` are committed in `manifest.json` even though
+  the repo is public (the owner's call, 5 Dec 2026): neither is a secret by Google's definition
+  (the private signing key stays in the git-ignored `me/`), and a copy of the extension under the
+  same ID could only obtain tokens for whoever installs that copy, never for the owner. The API
+  key and everything personal never enter the repo.
+- Lives at `~/Desktop/project/QuickApply/`, pushed to `github.com/Rajdiwate/Quick-Apply` (public), under
   the folder's rules: personal identity via `.scripts/use-personal-git.sh`, HTTPS remote, no
   commits until the owner says so, then small single-line commits.
 - Plain TypeScript, no UI framework. Vite builds the extension. npm, no workspaces.
