@@ -6,7 +6,59 @@
 <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-<main id="app">QuickApply</main>
+<main>
+  <header>
+    <span class="brand">QuickApply</span>
+    <button id="settingsLink" type="button" class="link" title="Settings">Settings ⚙</button>
+  </header>
+
+  <p id="error" class="error" role="alert" hidden></p>
+
+  <section id="home">
+    <p id="missing" class="missing" hidden><span id="missingText"></span> <button id="missingLink" type="button" class="link">Open Settings</button></p>
+    <div id="actions">
+      <button id="fill" type="button">Fill this page</button>
+      <label class="check"><input id="overwrite" type="checkbox"> Overwrite filled fields</label>
+      <button id="email" type="button" class="secondary">Email recruiter</button>
+    </div>
+  </section>
+
+  <section id="fillResult" hidden>
+    <p id="fillSummary"></p>
+    <ul id="blankList"></ul>
+    <button id="fillDone" type="button" class="secondary">Done</button>
+  </section>
+
+  <section id="emailForm" hidden>
+    <label for="to">To</label>
+    <input id="to" type="email" placeholder="recruiter@company.com" autocomplete="off">
+    <div class="row">
+      <button id="emailBack" type="button" class="secondary">Back</button>
+      <button id="draft" type="button">Draft</button>
+    </div>
+  </section>
+
+  <section id="preview" hidden>
+    <p class="field"><span class="key">To:</span> <span id="toText"></span></p>
+    <label for="role">Role</label>
+    <input id="role" type="text">
+    <label for="subject">Subject</label>
+    <input id="subject" type="text">
+    <label for="body">Body</label>
+    <textarea id="body" rows="10"></textarea>
+    <p id="attachment" class="muted"></p>
+    <p id="dupWarning" class="warning" hidden><span id="dupText"></span> <button id="sendAnyway" type="button" class="link">Send anyway</button></p>
+    <div class="row">
+      <button id="previewBack" type="button" class="secondary">Back</button>
+      <button id="send" type="button">Send</button>
+    </div>
+  </section>
+
+  <section id="sent" hidden>
+    <p id="sentText"></p>
+    <button id="done" type="button" class="secondary">Done</button>
+  </section>
+</main>
 <script src="popup.js"></script>
 </body>
 </html>
