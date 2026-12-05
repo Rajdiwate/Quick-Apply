@@ -1,0 +1,94 @@
+import type Anthropic from "@anthropic-ai/sdk";
+import { describe, expect, it } from "vitest";
+import { draftEmail, planFills } from "../src/lib/claude";
+import type { Settings } from "../src/lib/storage";
+
+function fakeClient(reply: unknown, stop = "end_turn") {
+  const calls: any[] = [];
+  const client = {
+    beta: {
+      messages: {
+        create: async (req: any) => {
+          calls.push(req);
+          return { stop_reason: stop, content: [{ type: "text", text: JSON.stringify(reply) }] };
+        },
+      },
+    },
+  };
+  return { client: client as unknown as Anthropic, calls };
+}
+
+const settings: Settings = {
+  apiKey: "k",
+  profile: "Name: Test",
+  templateSubject: "Re {{role}}",
+  templateBody: "Hi {{name}}",
+  resume: { name: "cv.pdf", base64: "AA==" },
+};
+
+describe("planFills", () => {
+  it("sends profile, resume and fields with the pinned request shape", async () => {
+    const { client, calls } = fakeClient({ fills: [{ id: "qa-1", value: "x" }] });
+    const fills = await planFills(
+      client,
+      settings,
+      [{ id: "qa-1", kind: "text", label: "First name", value: "", required: true }],
+      { title: "t", url: "u", heading: "h" },
+    );
+    expect(fills).toEqual([{ id: "qa-1", value: "x" }]);
+    const req = calls[0];
+    expect(req.model).toBe("claude-opus-5-5");
+    expect(req.fallbacks).toBe("default");
+    expect(req.betas).toEqual(["server-side-fallback-2026-07-01"]);
+    expect(req.output_config.effort).toBe("medium");
+    expect(req.output_config.format.type).toBe("json_schema");
+    expect(req.thinking).toBeUndefined();
+    expect(req.system[0].cache_control).toEqual({ type: "ephemeral" });
+    const content = req.messages[0].content;
+    expect(content[0].text).toContain("Name: Test");
+    expect(content[1]).toMatchObject({
+      type: "document",
+      source: { type: "base64", media_type: "application/pdf", data: "AA==" },
+      cache_control: { type: "ephemeral" },
+    });
+    expect(content[2].text).toContain('"label":"First name"');
+    expect(content[2].text).toContain('"heading":"h"');
+  });
+
+  it("omits the document block when no resume is stored", async () => {
+    const { client, calls } = fakeClient({ fills: [] });
+    await planFills(client, { ...settings, resume: null }, [], { title: "", url: "", heading: "" });
+    expect(calls[0].messages[0].content.map((c: any) => c.type)).toEqual(["text", "text"]);
+  });
+
+  it("throws a plain error on refusal", async () => {
+    const { client } = fakeClient({}, "refusal");
+    await expect(draftEmail(client, settings, "post")).rejects.toThrow("Claude declined this request");
+  });
+
+  it("throws a plain error when the reply is not the expected shape", async () => {
+    const { client } = fakeClient({ nonsense: true });
+    await expect(planFills(client, settings, [], { title: "", url: "", heading: "" })).rejects.toThrow(
+      "Claude's answer could not be read; try again",
+    );
+  });
+});
+
+describe("draftEmail", () => {
+  it("returns the drafted email and sends the template and post", async () => {
+    const { client, calls } = fakeClient({ role: "SDE II", subject: "Re SDE II", body: "Hi Jane" });
+    const result = await draftEmail(client, settings, "We hire an SDE II, contact Jane");
+    expect(result).toEqual({ role: "SDE II", subject: "Re SDE II", body: "Hi Jane" });
+    const text = calls[0].messages[0].content.map((c: any) => c.text).join("\n");
+    expect(text).toContain("Re {{role}}");
+    expect(text).toContain("Hi {{name}}");
+    expect(text).toContain("We hire an SDE II");
+  });
+
+  it("says when the post was not found", async () => {
+    const { client, calls } = fakeClient({ role: "", subject: "s", body: "b" });
+    await draftEmail(client, settings, "");
+    const text = calls[0].messages[0].content.map((c: any) => c.text).join("\n");
+    expect(text).toContain("(not found on the page)");
+  });
+});
