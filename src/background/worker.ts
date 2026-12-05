@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { draftEmail as draftWithClaude, makeClient, planFills } from "../lib/claude";
 import { draftEmail, fillPage, sendEmail, type Ports } from "../lib/flows";
 import { getToken, GmailAuthError, sendMail, signedInEmail, signOut } from "../lib/gmail";
+import { withKeepAlive } from "../lib/keepalive";
 import type { GmailStatus, Request, Response } from "../lib/messages";
 import { loadSentLog, loadSettings, saveSentLog } from "../lib/storage";
 
@@ -81,7 +82,7 @@ export function describeError(err: unknown): string {
 }
 
 chrome.runtime.onMessage.addListener((req: Request, _sender, sendResponse: (r: Response<unknown>) => void) => {
-  handle(req).then(
+  withKeepAlive(() => handle(req), { ping: () => chrome.runtime.getPlatformInfo() }).then(
     (value) => sendResponse({ ok: true, value }),
     (err: unknown) => sendResponse({ ok: false, error: describeError(err) }),
   );

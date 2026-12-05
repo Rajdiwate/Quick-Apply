@@ -5,12 +5,15 @@ import type { Settings } from "../src/lib/storage";
 
 function fakeClient(reply: unknown, stop = "end_turn") {
   const calls: any[] = [];
+  // Only the streaming API is offered: a non-streaming call would hit Chrome's 30 s fetch limit.
   const client = {
     beta: {
       messages: {
-        create: async (req: any) => {
+        stream: (req: any) => {
           calls.push(req);
-          return { stop_reason: stop, content: [{ type: "text", text: JSON.stringify(reply) }] };
+          return {
+            finalMessage: async () => ({ stop_reason: stop, content: [{ type: "text", text: JSON.stringify(reply) }] }),
+          };
         },
       },
     },

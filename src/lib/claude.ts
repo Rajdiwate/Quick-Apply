@@ -32,16 +32,20 @@ async function ask<S extends z.ZodType>(
   schema: S,
 ): Promise<z.infer<S>> {
   const messages: BetaMessageParam[] = [{ role: "user", content }];
-  const response = await client.beta.messages.create({
-    model: MODEL,
-    max_tokens: 16000,
-    betas: BETAS,
-    fallbacks: "default",
-    output_config: { effort: "medium", format: zodOutputFormat(schema) },
-    system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
-    messages,
-  });
+  // Streaming: headers arrive in seconds, so the fetch never trips Chrome's 30 s service-worker limit.
+  const response = await client.beta.messages
+    .stream({
+      model: MODEL,
+      max_tokens: 16000,
+      betas: BETAS,
+      fallbacks: "default",
+      output_config: { effort: "medium", format: zodOutputFormat(schema) },
+      system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
+      messages,
+    })
+    .finalMessage();
   if (response.stop_reason === "refusal") throw new Error("Claude declined this request");
+  if (response.stop_reason === "max_tokens") throw new Error("Claude's answer was cut short; try again");
   const text = response.content.find((b) => b.type === "text")?.text ?? "";
   try {
     return schema.parse(JSON.parse(text));
