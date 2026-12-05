@@ -31,9 +31,9 @@ function byIds(doc: Document, ids: string | null): string {
 }
 
 /** Text immediately before the control (previous siblings, then up to 3 ancestors' previous siblings). */
-function precedingText(el: Element): string {
+export function precedingText(el: Element): string {
   let node: Element | null = el;
-  for (let hops = 0; node && hops < 4; hops++) {
+  for (let hops = 0; node && hops < 4 && node !== el.ownerDocument.body; hops++) {
     for (let sib = node.previousElementSibling; sib; sib = sib.previousElementSibling) {
       if (sib.querySelector("input, select, textarea, button")) break;
       const t = textOf(sib);
@@ -46,6 +46,15 @@ function precedingText(el: Element): string {
 
 /** The best human label for a control, or "" when none can be found. */
 export function labelFor(el: Element): string {
+  const explicit = explicitLabel(el);
+  if (explicit) return explicit;
+  const placeholder = el.getAttribute("placeholder")?.trim();
+  if (placeholder) return placeholder;
+  return precedingText(el);
+}
+
+/** A label the page declares for the control (aria, <label for>, enclosing <label>), else "". */
+export function explicitLabel(el: Element): string {
   const doc = el.ownerDocument;
   const labelled = byIds(doc, el.getAttribute("aria-labelledby"));
   if (labelled) return labelled;
@@ -62,9 +71,7 @@ export function labelFor(el: Element): string {
     const t = textOf(clone);
     if (t) return t;
   }
-  const placeholder = el.getAttribute("placeholder")?.trim();
-  if (placeholder) return placeholder;
-  return precedingText(el);
+  return "";
 }
 
 /** The legend of the fieldset around a radio group, else the label of its first radio. */

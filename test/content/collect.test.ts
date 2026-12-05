@@ -83,3 +83,58 @@ describe("findPost", () => {
     expect(findPost(document, "nobody@nowhere.com")).toBe("");
   });
 });
+
+describe("collectFields: review fixes", () => {
+  it("never clicks a submit button while probing a dropdown", async () => {
+    document.body.innerHTML = `<form><label id="l">Source</label><button aria-labelledby="l" aria-haspopup="listbox">Select</button><ul role="listbox" hidden><li role="option">A</li></ul></form>`;
+    let submits = 0;
+    document.querySelector("form")!.addEventListener("submit", (e) => {
+      submits++;
+      e.preventDefault();
+    });
+    const { fields } = await collectFields(document, { overwrite: true });
+    expect(submits).toBe(0);
+    expect(fields[0]).toMatchObject({ kind: "combobox", label: "Source" });
+    expect(fields[0].options).toBeUndefined();
+  });
+
+  it("treats a checked checkbox and a chosen custom dropdown as filled when overwrite is off", async () => {
+    document.body.innerHTML = `<label><input type="checkbox" checked> Agree</label>
+      <label id="l1">Source</label><button aria-labelledby="l1" type="button" aria-haspopup="listbox">Referral</button>
+      <label id="l2">Country</label><button aria-labelledby="l2" type="button" aria-haspopup="listbox">Select One</button>
+      <label id="l3">City</label><input role="combobox" aria-labelledby="l3" value="Pune">`;
+    const { fields } = await collectFields(document, { overwrite: false });
+    expect(fields.map((f) => f.label)).toEqual(["Country"]);
+    const all = await collectFields(document, { overwrite: true });
+    expect(all.fields.map((f) => [f.label, f.value])).toEqual([
+      ["Agree", "true"],
+      ["Source", "Referral"],
+      ["Country", ""],
+      ["City", "Pune"],
+    ]);
+  });
+
+  it("collects a hidden native file input and labels it from the nearby button", async () => {
+    document.body.innerHTML = `<div><input type="file" id="cv" style="display:none"><button type="button">Attach resume</button></div>`;
+    const { fields } = await collectFields(document, { overwrite: true });
+    expect(fields).toHaveLength(1);
+    expect(fields[0]).toMatchObject({ kind: "file", label: "Attach resume" });
+  });
+
+  it("treats an input with role=combobox as a combobox and reads options from its listbox", async () => {
+    document.body.innerHTML = `<label for="s">School</label><input id="s" role="combobox" aria-controls="lb" aria-expanded="false"><ul id="lb" role="listbox" hidden><li role="option">SCOE Pune</li><li role="option">Other</li></ul>`;
+    const input = document.getElementById("s")!;
+    const lb = document.getElementById("lb")!;
+    input.addEventListener("mousedown", () => {
+      lb.hidden = false;
+    });
+    const { fields } = await collectFields(document, { overwrite: true });
+    expect(fields[0]).toMatchObject({ kind: "combobox", label: "School", options: ["SCOE Pune", "Other"] });
+  });
+
+  it("reports the input type for text-like inputs", async () => {
+    document.body.innerHTML = `<input aria-label="Start" type="date"><input aria-label="Years" type="number"><input aria-label="Name">`;
+    const { fields } = await collectFields(document, { overwrite: true });
+    expect(fields.map((f) => f.inputType)).toEqual(["date", "number", "text"]);
+  });
+});

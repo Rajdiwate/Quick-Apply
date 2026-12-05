@@ -1,4 +1,4 @@
-import { groupLabel, isVisible, labelFor, sleep, textOf } from "./dom";
+import { explicitLabel, groupLabel, isVisible, labelFor, precedingText, sleep, textOf } from "./dom";
 
 export type FieldKind =
   | "text"
@@ -17,6 +17,8 @@ export type FieldDesc = {
   value: string;
   required: boolean;
   options?: string[];
+  /** For `text`: the input's `type` (text, email, tel, url, number, date, ...). */
+  inputType?: string;
 };
 
 export type PageContext = { title: string; url: string; heading: string };
@@ -24,24 +26,42 @@ export type PageContext = { title: string; url: string; heading: string };
 export const TAG = "data-quickapply-id";
 const SKIP_INPUT_TYPES = new Set(["password", "hidden", "submit", "button", "search", "reset", "image"]);
 const CONTROL_SELECTOR =
-  'input, textarea, select, [contenteditable=""], [contenteditable="true"], [role="combobox"], button[aria-haspopup="listbox"]';
+  'input, textarea, select, [contenteditable=""], [contenteditable="true"], [role="combobox"], [aria-haspopup="listbox"]';
 const DROPDOWN_WAIT_MS = 150;
+/** Dropdown button texts that mean "nothing chosen yet". */
+const PLACEHOLDER_TEXT = /^(select|choose|pick|please select|none|-+|—|…|\.\.\.)?\s*(one|an option|\.\.\.|…)?\s*[.:…]*$/i;
+
+function isDropdown(el: Element): boolean {
+  return el.getAttribute("role") === "combobox" || el.getAttribute("aria-haspopup") === "listbox";
+}
+
+/** True for anything whose click could submit a form or navigate: never clicked. */
+export function isUnsafeToClick(el: Element): boolean {
+  // A submit button only submits when it belongs to a form.
+  if (el instanceof HTMLButtonElement) return el.type !== "button" && el.form !== null;
+  if (el instanceof HTMLInputElement) return (el.type === "submit" || el.type === "image") && el.form !== null;
+  if (el instanceof HTMLAnchorElement) return el.hasAttribute("href");
+  return false;
+}
 
 function skipControl(el: Element): boolean {
-  if (!isVisible(el)) return true;
+  const isFile = el instanceof HTMLInputElement && el.type === "file";
+  if (!isFile && !isVisible(el)) return true;
   if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) {
     if (el.disabled) return true;
-    if (!(el instanceof HTMLSelectElement) && el.readOnly) return true;
+    if (!(el instanceof HTMLSelectElement) && !isFile && el.readOnly && !isDropdown(el)) return true;
   }
   if (el instanceof HTMLButtonElement && el.disabled) return true;
   if (el instanceof HTMLInputElement) {
     if (SKIP_INPUT_TYPES.has(el.type)) return true;
     if (el.autocomplete === "current-password") return true;
   }
+  if (el.getAttribute("role") === "searchbox" || el.closest('[role="search"]')) return true;
   return false;
 }
 
 function kindOf(el: Element): FieldKind {
+  if (isDropdown(el)) return "combobox";
   if (el instanceof HTMLTextAreaElement) return "textarea";
   if (el instanceof HTMLSelectElement) return "select";
   if (el instanceof HTMLInputElement) {
@@ -49,9 +69,6 @@ function kindOf(el: Element): FieldKind {
     if (el.type === "checkbox") return "checkbox";
     if (el.type === "file") return "file";
     return "text";
-  }
-  if (el.getAttribute("role") === "combobox" || el.getAttribute("aria-haspopup") === "listbox") {
-    return "combobox";
   }
   return "contenteditable";
 }
@@ -64,26 +81,69 @@ function isRequired(el: Element): boolean {
   );
 }
 
-function visibleOptions(doc: Document): string[] {
-  return Array.from(doc.querySelectorAll('[role="option"]'))
+/** The listbox a dropdown controls, if it names one. */
+export function listboxFor(el: Element): Element | null {
+  const id = el.getAttribute("aria-controls") || el.getAttribute("aria-owns");
+  return id ? el.ownerDocument.getElementById(id) : null;
+}
+
+export function visibleOptions(el: Element): string[] {
+  const scope = listboxFor(el) ?? el.ownerDocument;
+  return Array.from(scope.querySelectorAll('[role="option"]'))
     .filter(isVisible)
     .map(textOf)
     .filter(Boolean);
 }
 
-/** Opens a custom dropdown, reads its options and closes it again. */
-export async function readDropdownOptions(el: Element): Promise<string[] | undefined> {
-  const doc = el.ownerDocument;
-  const before = new Set(visibleOptions(doc));
-  (el as HTMLElement).click();
+/** Opens a dropdown the way its library expects (focus, mousedown, click, ArrowDown). Never clicks a submit. */
+export async function openDropdown(el: Element): Promise<boolean> {
+  if (isUnsafeToClick(el)) return false;
+  const target = el as HTMLElement;
+  target.focus?.();
+  target.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+  target.dispatchEvent(new MouseEvent("mouseup", { bubbles: true, cancelable: true }));
+  target.click();
+  if (el instanceof HTMLInputElement) {
+    target.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+  }
   await sleep(DROPDOWN_WAIT_MS);
-  const options = visibleOptions(doc).filter((o) => !before.has(o));
+  return true;
+}
+
+export async function closeDropdown(el: Element, before: Set<string>): Promise<void> {
   el.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
   await sleep(50);
-  if (visibleOptions(doc).some((o) => options.includes(o) && !before.has(o))) {
-    (el as HTMLElement).click();
-  }
+  const stillOpen = visibleOptions(el).some((o) => !before.has(o));
+  if (stillOpen && !isUnsafeToClick(el)) (el as HTMLElement).click();
+  (el as HTMLElement).blur?.();
+}
+
+/** Opens a custom dropdown, reads its options and closes it again. */
+export async function readDropdownOptions(el: Element): Promise<string[] | undefined> {
+  const before = new Set(visibleOptions(el));
+  if (!(await openDropdown(el))) return undefined;
+  const options = visibleOptions(el).filter((o) => !before.has(o));
+  await closeDropdown(el, before);
   return options.length ? options : undefined;
+}
+
+/** What a dropdown currently shows, or "" when it still shows a placeholder. */
+function dropdownValue(el: Element): string {
+  const text =
+    el instanceof HTMLInputElement
+      ? el.value.trim()
+      : (el.getAttribute("aria-valuetext") ?? textOf(el)).trim();
+  return PLACEHOLDER_TEXT.test(text) ? "" : text;
+}
+
+/** A file input's label, or the text of the button beside it that opens the picker. */
+function fileLabel(el: HTMLInputElement): string {
+  const own = explicitLabel(el);
+  if (own) return own;
+  const near = el.parentElement?.querySelector("button, [role='button'], label");
+  const text = near ? textOf(near) : "";
+  if (text && text.length <= 80) return text;
+  return precedingText(el);
 }
 
 export async function collectFields(
@@ -128,9 +188,16 @@ export async function collectFields(
     }
 
     const value = currentValue(el, kind);
-    if (value && !opts.overwrite && kind !== "checkbox") continue;
+    if (value && !opts.overwrite) continue;
 
-    const field: FieldDesc = { id: tag(el), kind, label: labelFor(el), value, required: isRequired(el) };
+    const field: FieldDesc = {
+      id: tag(el),
+      kind,
+      label: kind === "file" ? fileLabel(el as HTMLInputElement) : labelFor(el),
+      value,
+      required: isRequired(el),
+    };
+    if (kind === "text") field.inputType = (el as HTMLInputElement).type || "text";
     if (kind === "select") {
       field.options = Array.from((el as HTMLSelectElement).options)
         .map((o) => textOf(o))
@@ -153,7 +220,7 @@ function currentValue(el: Element, kind: FieldKind): string {
     const selected = select.options[select.selectedIndex];
     return selected && select.selectedIndex > 0 ? textOf(selected) : "";
   }
-  if (kind === "combobox") return "";
+  if (kind === "combobox") return dropdownValue(el);
   if (kind === "contenteditable") return textOf(el);
   return (el as HTMLInputElement).value.trim();
 }
