@@ -22,7 +22,8 @@
   "host_permissions": [
     "https://api.anthropic.com/*",
     "https://gmail.googleapis.com/*",
-    "https://www.googleapis.com/*"
+    "https://www.googleapis.com/*",
+    "https://oauth2.googleapis.com/*"
   ],
   "oauth2": {
     "client_id": "817586531728-gg967ltj615rbal5u8pbrdr03u5t400o.apps.googleusercontent.com",

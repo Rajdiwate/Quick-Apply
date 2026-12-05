@@ -2,7 +2,7 @@ import type { Resume } from "./storage";
 
 const SEND_URL = "https://gmail.googleapis.com/gmail/v1/users/me/messages/send";
 const USERINFO_URL = "https://www.googleapis.com/oauth2/v3/userinfo";
-const REVOKE_URL = "https://accounts.google.com/o/oauth2/revoke";
+const REVOKE_URL = "https://oauth2.googleapis.com/revoke";
 
 export class GmailAuthError extends Error {}
 
@@ -20,8 +20,8 @@ export function toBase64Url(s: string): string {
 }
 
 function encodeHeader(value: string): string {
-  // eslint-disable-next-line no-control-regex
-  return /^[\x00-\x7f]*$/.test(value) ? value : `=?utf-8?B?${utf8ToBase64(value)}?=`;
+  const ascii = [...value].every((ch) => ch.charCodeAt(0) < 128);
+  return ascii ? value : `=?utf-8?B?${utf8ToBase64(value)}?=`;
 }
 
 function wrap76(base64: string): string {
@@ -82,7 +82,11 @@ export async function signOut(fetchFn: typeof fetch = fetch): Promise<void> {
   const token = await getToken(false);
   if (!token) return;
   await chrome.identity.removeCachedAuthToken({ token });
-  await fetchFn(`${REVOKE_URL}?token=${encodeURIComponent(token)}`).catch(() => undefined);
+  await fetchFn(REVOKE_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: `token=${encodeURIComponent(token)}`,
+  }).catch(() => undefined);
 }
 
 export async function sendMail(

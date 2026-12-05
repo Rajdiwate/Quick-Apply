@@ -17,6 +17,7 @@ const options = {
   target: "chrome120",
   outdir: "dist",
   sourcemap: true,
+  minify: true,
   logLevel: "info",
   define: { "process.env.NODE_ENV": '"production"' },
 };

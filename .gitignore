@@ -3,3 +3,5 @@ dist/
 *.pem
 .superpowers/
 me/
+*.crx
+.DS_Store
