@@ -1,4 +1,13 @@
-import { clearTags, TAG } from "./collect";
+import {
+  clearTags,
+  closeDropdown,
+  dropdownValue,
+  isUnsafeToClick,
+  listboxFor,
+  openDropdown,
+  TAG,
+  visibleOptions,
+} from "./collect";
 import { isVisible, labelFor, sleep, textOf } from "./dom";
 import type { Resume } from "../lib/storage";
 
@@ -9,28 +18,50 @@ export type FillOutcome = { filled: string[]; blank: string[] };
 
 const HIGHLIGHT_CLASS = "quickapply-filled";
 const STYLE_ID = "quickapply-style";
-const DROPDOWN_WAIT_MS = 150;
+const ID_RE = /^qa-\d+$/;
 
 function norm(s: string): string {
   return s.replace(/\s+/g, " ").trim().toLowerCase();
 }
 
-function setNativeValue(el: HTMLInputElement | HTMLTextAreaElement, value: string): void {
+function fire(el: Element, ...types: string[]): void {
+  for (const type of types) el.dispatchEvent(new Event(type, { bubbles: true }));
+}
+
+/** Values a typed input would reject are refused up front, so a bad fill is reported, not silently emptied. */
+function acceptable(el: HTMLInputElement, value: string): boolean {
+  switch (el.type) {
+    case "date":
+      return /^\d{4}-\d{2}-\d{2}$/.test(value);
+    case "month":
+      return /^\d{4}-\d{2}$/.test(value);
+    case "time":
+      return /^\d{2}:\d{2}(:\d{2})?$/.test(value);
+    case "number":
+    case "range":
+      return value.trim() !== "" && Number.isFinite(Number(value));
+    default:
+      return true;
+  }
+}
+
+function setNativeValue(el: HTMLInputElement | HTMLTextAreaElement, value: string): boolean {
+  if (el instanceof HTMLInputElement && !acceptable(el, value)) return false;
   const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
   const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set;
   if (setter) setter.call(el, value);
   else el.value = value;
-  el.dispatchEvent(new Event("input", { bubbles: true }));
-  el.dispatchEvent(new Event("change", { bubbles: true }));
+  fire(el, "input", "change");
+  // The browser may sanitise or truncate; count it filled only if something stuck.
+  return el.value !== "" && norm(value).startsWith(norm(el.value).slice(0, 1));
 }
 
 function fillSelect(el: HTMLSelectElement, value: string): boolean {
   const index = Array.from(el.options).findIndex((o) => norm(textOf(o)) === norm(value));
   if (index < 0) return false;
   el.selectedIndex = index;
-  el.dispatchEvent(new Event("input", { bubbles: true }));
-  el.dispatchEvent(new Event("change", { bubbles: true }));
-  return true;
+  fire(el, "input", "change");
+  return el.selectedIndex === index;
 }
 
 function fillRadio(el: HTMLInputElement, value: string): boolean {
@@ -43,28 +74,36 @@ function fillRadio(el: HTMLInputElement, value: string): boolean {
   const target = group.find((r) => norm(labelFor(r)) === norm(value) || norm(r.value) === norm(value));
   if (!target) return false;
   if (!target.checked) target.click();
-  return true;
+  return target.checked;
 }
 
-function fillCheckbox(el: HTMLInputElement, value: boolean): boolean {
-  if (el.checked !== value) el.click();
-  return true;
+function fillCheckbox(el: HTMLInputElement, value: string | boolean): boolean {
+  const wanted = value === true || value === "true" ? true : value === false || value === "false" ? false : null;
+  if (wanted === null) return false;
+  if (el.checked !== wanted) el.click();
+  return el.checked === wanted;
 }
 
 async function fillCombobox(el: HTMLElement, value: string): Promise<boolean> {
-  const doc = el.ownerDocument;
-  el.click();
-  await sleep(DROPDOWN_WAIT_MS);
-  const option = Array.from(doc.querySelectorAll('[role="option"]'))
+  if (isUnsafeToClick(el)) return false;
+  const before = new Set(visibleOptions(el));
+  const beforeValue = dropdownValue(el);
+  if (!(await openDropdown(el))) return false;
+  const scope = listboxFor(el) ?? el.ownerDocument;
+  const option = Array.from(scope.querySelectorAll('[role="option"]'))
     .filter(isVisible)
     .find((o) => norm(textOf(o)) === norm(value)) as HTMLElement | undefined;
-  if (!option) {
-    el.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  if (!option || isUnsafeToClick(option)) {
+    await closeDropdown(el, before);
     return false;
   }
+  option.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
   option.click();
   await sleep(50);
-  return true;
+  const after = dropdownValue(el);
+  const took = after !== "" && (norm(after) === norm(value) || after !== beforeValue);
+  if (!took) await closeDropdown(el, before);
+  return took;
 }
 
 function base64ToBytes(base64: string): Uint8Array {
@@ -74,8 +113,8 @@ function base64ToBytes(base64: string): Uint8Array {
   return bytes;
 }
 
-function fillFile(el: HTMLInputElement, resume: Resume | null): boolean {
-  if (!resume) return false;
+function fillFile(el: HTMLInputElement, value: string | boolean, resume: Resume | null): boolean {
+  if (value !== "resume" || !resume) return false;
   const file = new File([base64ToBytes(resume.base64) as BlobPart], resume.name, { type: "application/pdf" });
   if (typeof DataTransfer === "function") {
     const transfer = new DataTransfer();
@@ -86,9 +125,8 @@ function fillFile(el: HTMLInputElement, resume: Resume | null): boolean {
     const list = { 0: file, length: 1, item: (i: number) => (i === 0 ? file : null) };
     Object.defineProperty(el, "files", { value: list, configurable: true });
   }
-  el.dispatchEvent(new Event("input", { bubbles: true }));
-  el.dispatchEvent(new Event("change", { bubbles: true }));
-  return true;
+  fire(el, "input", "change");
+  return (el.files?.length ?? 0) > 0;
 }
 
 function ensureStyle(doc: Document): void {
@@ -100,30 +138,26 @@ function ensureStyle(doc: Document): void {
 }
 
 async function fillOne(el: Element, value: string | boolean, resume: Resume | null): Promise<boolean> {
+  if (el.getAttribute("role") === "combobox" || el.getAttribute("aria-haspopup") === "listbox") {
+    return typeof value === "string" && fillCombobox(el as HTMLElement, value);
+  }
   if (el instanceof HTMLInputElement) {
     switch (el.type) {
       case "radio":
         return typeof value === "string" && fillRadio(el, value);
       case "checkbox":
-        return fillCheckbox(el, value === true || value === "true");
+        return fillCheckbox(el, value);
       case "file":
-        return fillFile(el, resume);
+        return fillFile(el, value, resume);
       default:
-        setNativeValue(el, String(value));
-        return true;
+        return typeof value === "string" && setNativeValue(el, value);
     }
   }
-  if (el instanceof HTMLTextAreaElement) {
-    setNativeValue(el, String(value));
-    return true;
-  }
-  if (el instanceof HTMLSelectElement) return fillSelect(el, String(value));
-  if (el.getAttribute("role") === "combobox" || el.getAttribute("aria-haspopup") === "listbox") {
-    return fillCombobox(el as HTMLElement, String(value));
-  }
+  if (el instanceof HTMLTextAreaElement) return typeof value === "string" && setNativeValue(el, value);
+  if (el instanceof HTMLSelectElement) return typeof value === "string" && fillSelect(el, value);
   if ((el as HTMLElement).isContentEditable || el.hasAttribute("contenteditable")) {
     el.textContent = String(value);
-    el.dispatchEvent(new Event("input", { bubbles: true }));
+    fire(el, "input");
     return true;
   }
   return false;
@@ -142,7 +176,7 @@ export async function applyFills(
   const marked: Element[] = [];
 
   for (const fill of fills) {
-    const el = root.querySelector(`[${TAG}="${fill.id}"]`);
+    const el = ID_RE.test(fill.id) ? root.querySelector(`[${TAG}="${fill.id}"]`) : null;
     if (!el || fill.value === null || fill.value === "") {
       outcome.blank.push(fill.id);
       continue;

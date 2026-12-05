@@ -128,7 +128,7 @@ export async function readDropdownOptions(el: Element): Promise<string[] | undef
 }
 
 /** What a dropdown currently shows, or "" when it still shows a placeholder. */
-function dropdownValue(el: Element): string {
+export function dropdownValue(el: Element): string {
   const text =
     el instanceof HTMLInputElement
       ? el.value.trim()

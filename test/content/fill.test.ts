@@ -90,3 +90,82 @@ describe("applyFills", () => {
     expect(input.classList.contains("quickapply-filled")).toBe(false);
   });
 });
+
+describe("applyFills: review fixes", () => {
+  it("reports blank when a date or number input rejects the value", async () => {
+    document.body.innerHTML = `<input type="date" data-quickapply-id="qa-1"><input type="number" data-quickapply-id="qa-2"><input type="date" data-quickapply-id="qa-3">`;
+    const r = await applyFills(
+      document,
+      [
+        { id: "qa-1", value: "March 2026" },
+        { id: "qa-2", value: "two" },
+        { id: "qa-3", value: "2026-03-01" },
+      ],
+      null,
+    );
+    expect(r).toEqual({ filled: ["qa-3"], blank: ["qa-1", "qa-2"] });
+  });
+
+  it("accepts only booleans for checkboxes and only \"resume\" for file inputs", async () => {
+    document.body.innerHTML = `<input type="checkbox" data-quickapply-id="qa-1"><input type="checkbox" data-quickapply-id="qa-2"><input type="file" data-quickapply-id="qa-3">`;
+    const r = await applyFills(
+      document,
+      [
+        { id: "qa-1", value: "Yes" },
+        { id: "qa-2", value: "true" },
+        { id: "qa-3", value: "N/A" },
+      ],
+      { name: "cv.pdf", base64: btoa("%PDF") },
+    );
+    expect(r).toEqual({ filled: ["qa-2"], blank: ["qa-1", "qa-3"] });
+    expect((document.querySelector("[type=file]") as HTMLInputElement).files?.length ?? 0).toBe(0);
+  });
+
+  it("fills a typeahead combobox by opening it and clicking the option in its own listbox", async () => {
+    document.body.innerHTML = `<input role="combobox" aria-controls="lb" data-quickapply-id="qa-1"><ul id="lb" role="listbox" hidden><li role="option">SCOE Pune</li></ul>
+      <ul role="listbox"><li role="option">SCOE Pune</li></ul>`;
+    const input = document.querySelector("input") as HTMLInputElement;
+    const lb = document.getElementById("lb")!;
+    let wrongClicks = 0;
+    document.querySelectorAll("ul:not(#lb) li").forEach((li) => li.addEventListener("click", () => wrongClicks++));
+    input.addEventListener("mousedown", () => {
+      lb.hidden = false;
+    });
+    lb.querySelector("li")!.addEventListener("click", () => {
+      input.value = "SCOE Pune";
+      lb.hidden = true;
+    });
+    const r = await applyFills(document, [{ id: "qa-1", value: "scoe pune" }], null);
+    expect(r).toEqual({ filled: ["qa-1"], blank: [] });
+    expect(input.value).toBe("SCOE Pune");
+    expect(wrongClicks).toBe(0);
+  });
+
+  it("reports a combobox blank when clicking the option changes nothing", async () => {
+    document.body.innerHTML = `<button type="button" aria-haspopup="listbox" data-quickapply-id="qa-1">Select One</button><ul role="listbox" hidden><li role="option">A</li></ul>`;
+    const lb = document.querySelector("ul")!;
+    document.querySelector("button")!.addEventListener("click", () => {
+      lb.hidden = !lb.hidden;
+    });
+    const r = await applyFills(document, [{ id: "qa-1", value: "A" }], null);
+    expect(r).toEqual({ filled: [], blank: ["qa-1"] });
+  });
+
+  it("never clicks a submit button to fill a dropdown", async () => {
+    document.body.innerHTML = `<form><button aria-haspopup="listbox" data-quickapply-id="qa-1">Select</button><ul role="listbox"><li role="option">A</li></ul></form>`;
+    let submits = 0;
+    document.querySelector("form")!.addEventListener("submit", (e) => {
+      submits++;
+      e.preventDefault();
+    });
+    const r = await applyFills(document, [{ id: "qa-1", value: "A" }], null);
+    expect(submits).toBe(0);
+    expect(r).toEqual({ filled: [], blank: ["qa-1"] });
+  });
+
+  it("ignores an id that is not a tag it created", async () => {
+    document.body.innerHTML = `<input data-quickapply-id="qa-1">`;
+    const r = await applyFills(document, [{ id: "qa-1]", value: "x" }, { id: "qa-1", value: "y" }], null);
+    expect(r).toEqual({ filled: ["qa-1"], blank: ["qa-1]"] });
+  });
+});
