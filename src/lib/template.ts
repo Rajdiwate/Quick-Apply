@@ -10,6 +10,14 @@ export function placeholders(text: string): string[] {
   return names;
 }
 
+/** Substitutes known values; a null or missing value leaves its `{{placeholder}}` in place for the owner. */
+export function fillTemplate(text: string, values: Record<string, string | null | undefined>): string {
+  return text.replace(PLACEHOLDER, (whole, name: string) => {
+    const value = values[name];
+    return value === null || value === undefined || value === "" ? whole : value;
+  });
+}
+
 /** True while any `{{` remains, which means a blank Claude could not fill. */
 export function hasUnfilled(text: string): boolean {
   return /\{\{/.test(text);

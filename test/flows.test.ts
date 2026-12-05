@@ -22,7 +22,7 @@ type Overrides = {
   plan?: Fill[];
   fill?: { filled: string[]; blank: string[] };
   post?: string;
-  draft?: { role: string; subject: string; body: string };
+  draft?: { role: string; values: Record<string, string | null> };
   log?: SentEntry[];
   token?: string | null;
 };
@@ -56,7 +56,7 @@ function ports(o: Overrides = {}) {
       planCalls++;
       return o.plan ?? [];
     },
-    draft: async () => o.draft ?? { role: "", subject: "", body: "" },
+    draft: async () => o.draft ?? { role: "", values: {} },
     token: async () => (o.token === undefined ? "tok" : o.token),
     send: async (_token, mime) => {
       sent.push(mime);
@@ -112,12 +112,12 @@ describe("fillPage", () => {
 });
 
 describe("draftEmail", () => {
-  it("finds the post, drafts, and returns the resume name", async () => {
-    const p = ports({ post: "We hire", draft: { role: "SDE II", subject: "s SDE II", body: "b Jane" } });
+  it("finds the post, fills the template blanks locally, and returns the resume name", async () => {
+    const p = ports({ post: "We hire", draft: { role: "SDE II", values: { role: "SDE II", name: null } } });
     expect(await draftEmail(p, 1, " Jane@Acme.com ")).toEqual({
       role: "SDE II",
       subject: "s SDE II",
-      body: "b Jane",
+      body: "b {{name}}",
       resumeName: "cv.pdf",
     });
     expect(p.tabMessages[0]).toEqual({ type: "findPost", email: "jane@acme.com" });

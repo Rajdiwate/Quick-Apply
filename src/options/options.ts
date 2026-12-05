@@ -38,9 +38,13 @@ export async function initOptions(doc: Document, deps: OptionsDeps): Promise<voi
 
   let current = await deps.load();
   apiKey.value = current.apiKey;
-  profile.value = current.profile || DEFAULT_PROFILE;
-  templateSubject.value = current.templateSubject || DEFAULT_SUBJECT;
-  templateBody.value = current.templateBody || DEFAULT_BODY;
+  // Examples are placeholders only: nothing fictional can ever be saved as the owner's facts.
+  profile.placeholder = DEFAULT_PROFILE;
+  templateSubject.placeholder = DEFAULT_SUBJECT;
+  templateBody.placeholder = DEFAULT_BODY;
+  profile.value = current.profile;
+  templateSubject.value = current.templateSubject;
+  templateBody.value = current.templateBody;
   resumeInfo.textContent = describeResume(current.resume);
 
   let signedIn: string | null = null;

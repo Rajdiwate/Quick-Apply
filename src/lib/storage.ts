@@ -38,11 +38,19 @@ export async function saveSentLog(log: SentEntry[]): Promise<void> {
   await chrome.storage.local.set({ sentLog: log });
 }
 
-/** Human labels of the required settings that are still empty. */
-export function missingSettings(s: Settings): string[] {
+/** Human labels of the settings "Fill this page" needs that are still empty. */
+export function missingForFill(s: Settings): string[] {
   const missing: string[] = [];
   if (!s.apiKey.trim()) missing.push("API key");
   if (!s.profile.trim()) missing.push("About me");
+  if (!s.resume) missing.push("Resume");
+  return missing;
+}
+
+/** Human labels of the settings "Email recruiter" needs that are still empty (Gmail sign-in aside). */
+export function missingForEmail(s: Settings): string[] {
+  const missing: string[] = [];
+  if (!s.apiKey.trim()) missing.push("API key");
   if (!s.templateSubject.trim() || !s.templateBody.trim()) missing.push("Email template");
   if (!s.resume) missing.push("Resume");
   return missing;

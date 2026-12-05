@@ -27,6 +27,7 @@ function setup(settings: Settings, replies: Replies = {}) {
       requests.push(r);
       const reply = replies[r.type];
       if (Array.isArray(reply)) return reply.shift() ?? { ok: false, error: "no reply" };
+      if (r.type === "gmailStatus" && !reply) return { ok: true, value: { email: "me@example.com" } };
       return reply ?? { ok: false, error: "no reply" };
     },
     activeTabId: async () => 7,
@@ -57,6 +58,14 @@ describe("popup", () => {
     expect(opened()).toBe(1);
   });
 
+  it("offers Fill without a template, and replaces Email when Gmail is not signed in", async () => {
+    const { deps } = setup({ ...ready, templateSubject: "", templateBody: "" }, { gmailStatus: { ok: true, value: { email: null } } });
+    await initPopup(document, deps);
+    expect(visible("#fill")).toBe(true);
+    expect(visible("#email")).toBe(false);
+    expect($("#emailMissing").textContent).toContain("Sign in to Gmail and add Email template in Settings");
+  });
+
   it("runs fill with the overwrite flag and shows the summary", async () => {
     const { deps, requests } = setup(ready, {
       fillPage: { ok: true, value: { filled: 14, blank: ["Salary", "Start date"], embedded: false } },
@@ -66,7 +75,7 @@ describe("popup", () => {
     $<HTMLInputElement>("#overwrite").checked = true;
     $("#fill").click();
     await tick();
-    expect(requests[0]).toEqual({ type: "fillPage", tabId: 7, overwrite: true });
+    expect(requests[1]).toEqual({ type: "fillPage", tabId: 7, overwrite: true });
     expect($("#fillResult").textContent).toContain("Filled 14 fields, 2 left blank");
     expect(Array.from(document.querySelectorAll("#blankList li")).map((li) => li.textContent)).toEqual([
       "Salary",
@@ -101,7 +110,7 @@ describe("popup", () => {
     $<HTMLInputElement>("#to").value = "jane@acme.com";
     $("#draft").click();
     await tick();
-    expect(requests[0]).toEqual({ type: "draftEmail", tabId: 7, to: "jane@acme.com" });
+    expect(requests[1]).toEqual({ type: "draftEmail", tabId: 7, to: "jane@acme.com" });
     expect(visible("#preview")).toBe(true);
     expect($("#toText").textContent).toBe("jane@acme.com");
     expect($<HTMLInputElement>("#role").value).toBe("SDE II");
@@ -130,7 +139,7 @@ describe("popup", () => {
     await tick();
     $("#send").click();
     await tick();
-    expect(requests[1]).toEqual({
+    expect(requests[2]).toEqual({
       type: "sendEmail",
       to: "jane@acme.com",
       role: "SDE II",
@@ -142,7 +151,7 @@ describe("popup", () => {
     expect($("#dupWarning").textContent).toContain('Emailed jane@acme.com for "SDE II" 2 days ago');
     $("#sendAnyway").click();
     await tick();
-    expect(requests[2]).toMatchObject({ type: "sendEmail", force: true });
+    expect(requests[3]).toMatchObject({ type: "sendEmail", force: true });
     expect(visible("#sent")).toBe(true);
     expect($("#sent").textContent).toContain("Sent to jane@acme.com");
     $("#done").click();

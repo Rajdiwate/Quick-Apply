@@ -6,8 +6,8 @@ import type { draftEmail as draftWithClaude, planFills } from "./claude";
 import { buildMime } from "./gmail";
 import type { DraftResult, FillResult, Request, SendResult } from "./messages";
 import { appendSent, findRecentDuplicate } from "./sentLog";
-import { missingSettings, type SentEntry, type Settings } from "./storage";
-import { hasUnfilled } from "./template";
+import { missingForEmail, missingForFill, type SentEntry, type Settings } from "./storage";
+import { fillTemplate, hasUnfilled } from "./template";
 
 export type Ports = {
   settings: () => Promise<Settings>;
@@ -27,15 +27,15 @@ type Collected = { fields: FieldDesc[]; context: PageContext; hasIframes: boolea
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-async function readySettings(p: Ports): Promise<Settings> {
+async function readySettings(p: Ports, missing: (s: Settings) => string[]): Promise<Settings> {
   const s = await p.settings();
-  const missing = missingSettings(s);
-  if (missing.length) throw new Error(`Missing in Settings: ${missing.join(", ")}`);
+  const gaps = missing(s);
+  if (gaps.length) throw new Error(`Missing in Settings: ${gaps.join(", ")}`);
   return s;
 }
 
 export async function fillPage(p: Ports, tabId: number, overwrite: boolean): Promise<FillResult> {
-  const s = await readySettings(p);
+  const s = await readySettings(p, missingForFill);
   await p.inject(tabId);
   const collected: Collected = await p.tab(tabId, { type: "collect", overwrite });
   if (collected.fields.length === 0) {
@@ -54,18 +54,23 @@ export async function fillPage(p: Ports, tabId: number, overwrite: boolean): Pro
 export async function draftEmail(p: Ports, tabId: number, to: string): Promise<DraftResult> {
   const email = to.trim().toLowerCase();
   if (!EMAIL_RE.test(email)) throw new Error("Enter a valid email address");
-  const s = await readySettings(p);
+  const s = await readySettings(p, missingForEmail);
   await p.inject(tabId);
   const { post } = (await p.tab(tabId, { type: "findPost", email })) as { post: string };
-  const draft = await p.draft(p.client(s.apiKey), s, post);
-  return { ...draft, resumeName: s.resume?.name ?? "" };
+  const { role, values } = await p.draft(p.client(s.apiKey), s, post);
+  return {
+    role,
+    subject: fillTemplate(s.templateSubject, values),
+    body: fillTemplate(s.templateBody, values),
+    resumeName: s.resume?.name ?? "",
+  };
 }
 
 export async function sendEmail(p: Ports, req: Extract<Request, { type: "sendEmail" }>): Promise<SendResult> {
   if (hasUnfilled(req.subject) || hasUnfilled(req.body)) {
     throw new Error("Fill in the remaining {{...}} blanks before sending");
   }
-  const s = await readySettings(p);
+  const s = await readySettings(p, missingForEmail);
   const log = await p.log();
   const now = p.now();
   if (!req.force) {

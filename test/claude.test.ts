@@ -60,7 +60,7 @@ describe("planFills", () => {
   });
 
   it("throws a plain error on refusal", async () => {
-    const { client } = fakeClient({}, "refusal");
+    const { client } = fakeClient({ role: "", values: {} }, "refusal");
     await expect(draftEmail(client, settings, "post")).rejects.toThrow("Claude declined this request");
   });
 
@@ -73,19 +73,19 @@ describe("planFills", () => {
 });
 
 describe("draftEmail", () => {
-  it("returns the drafted email and sends the template and post", async () => {
-    const { client, calls } = fakeClient({ role: "SDE II", subject: "Re SDE II", body: "Hi Jane" });
+  it("asks only for the placeholder values and the role, sending the placeholder names and the post", async () => {
+    const { client, calls } = fakeClient({ role: "SDE II", values: { role: "SDE II", name: "Jane" } });
     const result = await draftEmail(client, settings, "We hire an SDE II, contact Jane");
-    expect(result).toEqual({ role: "SDE II", subject: "Re SDE II", body: "Hi Jane" });
+    expect(result).toEqual({ role: "SDE II", values: { role: "SDE II", name: "Jane" } });
     const text = calls[0].messages[0].content.map((c: any) => c.text).join("\n");
-    expect(text).toContain("Re {{role}}");
-    expect(text).toContain("Hi {{name}}");
+    expect(text).toContain('["role","name"]');
     expect(text).toContain("We hire an SDE II");
     expect(text).not.toContain("Name: Test");
+    expect(text).not.toContain("Hi {{name}}");
   });
 
   it("says when the post was not found", async () => {
-    const { client, calls } = fakeClient({ role: "", subject: "s", body: "b" });
+    const { client, calls } = fakeClient({ role: "", values: {} });
     await draftEmail(client, settings, "");
     const text = calls[0].messages[0].content.map((c: any) => c.text).join("\n");
     expect(text).toContain("(not found on the page)");

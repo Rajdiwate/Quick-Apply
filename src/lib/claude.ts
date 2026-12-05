@@ -6,6 +6,7 @@ import type { FieldDesc, PageContext } from "../content/collect";
 import type { Fill } from "../content/fill";
 import { EMAIL_SYSTEM, FILL_SYSTEM } from "./prompts";
 import type { Settings } from "./storage";
+import { placeholders } from "./template";
 
 // Sonnet keeps each call cheap; the profile text is the single source of truth about the
 // applicant (the resume PDF is only uploaded to forms and attached to emails, never sent here).
@@ -16,7 +17,7 @@ const FillsSchema = z.object({
   fills: z.array(z.object({ id: z.string(), value: z.union([z.string(), z.boolean(), z.null()]) })),
 });
 
-const EmailSchema = z.object({ role: z.string(), subject: z.string(), body: z.string() });
+const EmailSchema = z.object({ role: z.string(), values: z.record(z.string(), z.string().nullable()) });
 
 export type EmailDraft = z.infer<typeof EmailSchema>;
 
@@ -65,12 +66,16 @@ export async function planFills(
   return fills;
 }
 
-/** The template with its placeholders filled from the post. Needs no profile: only the post is read. */
+/**
+ * Values for the template's placeholders, read from the post. The template text itself never
+ * goes to Claude and is substituted locally, so it is sent exactly as the owner wrote it.
+ */
 export async function draftEmail(client: Anthropic, s: Settings, post: string): Promise<EmailDraft> {
+  const names = placeholders(`${s.templateSubject}\n${s.templateBody}`);
   const content: BetaContentBlockParam[] = [
     {
       type: "text",
-      text: `# Template subject\n${s.templateSubject}\n\n# Template body\n${s.templateBody}\n\n# Post\n${post || "(not found on the page)"}`,
+      text: `# Placeholders\n${JSON.stringify(names)}\n\n# Post\n${post || "(not found on the page)"}`,
     },
   ];
   return ask(client, EMAIL_SYSTEM, content, EmailSchema);

@@ -52,12 +52,18 @@ describe("settings page", () => {
     expect($("#resumeInfo").textContent).toContain("cv.pdf");
   });
 
-  it("shows example text when profile and template are empty", async () => {
-    const { deps } = setup({ ...saved, profile: "", templateSubject: "", templateBody: "", resume: null });
+  it("shows example text as placeholders, never as values that could be saved", async () => {
+    const { deps, saves } = setup({ ...saved, profile: "", templateSubject: "", templateBody: "", resume: null });
     await initOptions(document, deps);
-    expect($<HTMLTextAreaElement>("#profile").value).toBe(DEFAULT_PROFILE);
-    expect($<HTMLInputElement>("#templateSubject").value.length).toBeGreaterThan(0);
+    expect($<HTMLTextAreaElement>("#profile").value).toBe("");
+    expect($<HTMLTextAreaElement>("#profile").placeholder).toBe(DEFAULT_PROFILE);
+    expect($<HTMLInputElement>("#templateSubject").value).toBe("");
+    expect($<HTMLInputElement>("#templateSubject").placeholder.length).toBeGreaterThan(0);
+    expect($<HTMLTextAreaElement>("#templateBody").placeholder.length).toBeGreaterThan(0);
     expect($("#resumeInfo").textContent).toContain("No resume yet");
+    $("#save").click();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(saves[0].profile).toBe("");
   });
 
   it("saves the form, reading the chosen pdf as base64", async () => {

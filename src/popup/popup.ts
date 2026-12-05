@@ -1,5 +1,5 @@
 import { ask, type DraftResult, type FillResult, type Request, type Response, type SendResult } from "../lib/messages";
-import { loadSettings, missingSettings, type Settings } from "../lib/storage";
+import { loadSettings, missingForEmail, missingForFill, type Settings } from "../lib/storage";
 import { hasUnfilled } from "../lib/template";
 
 export type PopupDeps = {
@@ -55,14 +55,30 @@ export async function initPopup(doc: Document, deps: PopupDeps): Promise<void> {
   $("missingLink").addEventListener("click", deps.openOptions);
 
   const settings = await deps.load();
-  const missing = missingSettings(settings);
-  if (missing.length) {
-    $("missingText").textContent = `Add ${missing.join(", ")} in Settings`;
+  const forFill = missingForFill(settings);
+  const forEmail = missingForEmail(settings);
+  if (forFill.length) {
+    $("missingText").textContent = `Add ${forFill.join(", ")} in Settings`;
     $("missing").hidden = false;
-    $("actions").hidden = true;
+    $("fill").hidden = true;
+    $("overwrite").parentElement!.hidden = true;
   }
   $<HTMLInputElement>("overwrite").checked = false;
   show("home");
+
+  // Email needs Gmail and the template as well; check before any paid draft.
+  const shared = forEmail.some((m) => forFill.includes(m));
+  const status = await deps.send({ type: "gmailStatus" });
+  const signedIn = status.ok && (status.value as { email: string | null }).email !== null;
+  const extra = forEmail.filter((m) => !forFill.includes(m));
+  const problems = [...(signedIn ? [] : ["Sign in to Gmail"]), ...(extra.length ? [`add ${extra.join(", ")}`] : [])];
+  if (shared || problems.length) {
+    $("email").hidden = true;
+    if (!shared) {
+      $("emailMissing").textContent = `${problems.join(" and ")} in Settings`;
+      $("emailMissing").hidden = false;
+    }
+  }
 
   // Fill this page
   const fill = $<HTMLButtonElement>("fill");
