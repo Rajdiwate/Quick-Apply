@@ -238,10 +238,11 @@ next step if needed.
    element containing it whose text is at least 200 characters, capped at 4000 characters.
    LinkedIn's "…more" truncation is handled by reading the element's full text content, which
    includes the hidden part. If the address is not on the page, the post text is empty.
-2. Claude gets the template (subject and body), the post text, the owner's profile, and a system
-   prompt: fill each `{{placeholder}}` from the post; keep all other text byte-for-byte; if the
-   post does not say, leave the placeholder as it is. Structured output returns
-   `{ role, subject, body }`, where `role` is the job title from the post or empty.
+2. Claude gets only the list of placeholder names and the post text, and returns
+   `{ role, values }`: a value per placeholder (null when the post does not say) and the job
+   title from the post or empty. The extension substitutes the values into the template itself,
+   so everything outside the blanks is sent byte-for-byte and a null keeps its `{{placeholder}}`
+   visible. (Changed after review on 5 Dec 2026: the template text never goes to Claude.)
 3. The preview shows To, Role, Subject and Body, all editable except To. Unfilled
    `{{placeholders}}` are visible to the owner. Send is disabled while the subject or body still
    contains `{{`.
