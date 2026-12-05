@@ -57,7 +57,10 @@ export async function draftEmail(p: Ports, tabId: number, to: string): Promise<D
   const s = await readySettings(p, missingForEmail);
   await p.inject(tabId);
   const { post } = (await p.tab(tabId, { type: "findPost", email })) as { post: string };
-  const { role, values } = await p.draft(p.client(s.apiKey), s, post);
+  const draft = await p.draft(p.client(s.apiKey), s, post);
+  // The detected job title and a {{role}} blank are the same fact; use whichever Claude filled.
+  const role = draft.role || draft.values.role || "";
+  const values = { ...draft.values, role: draft.values.role || role || null };
   return {
     role,
     subject: fillTemplate(s.templateSubject, values),

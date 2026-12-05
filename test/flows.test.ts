@@ -123,6 +123,13 @@ describe("draftEmail", () => {
     expect(p.tabMessages[0]).toEqual({ type: "findPost", email: "jane@acme.com" });
   });
 
+  it("uses the detected role for a {{role}} blank when Claude leaves the value empty", async () => {
+    const p = ports({ post: "We hire", draft: { role: "SDE II", values: {} } });
+    const result = await draftEmail(p, 1, "jane@acme.com");
+    expect(result.subject).toBe("s SDE II");
+    expect(result.role).toBe("SDE II");
+  });
+
   it("rejects an address that is not an email", async () => {
     await expect(draftEmail(ports(), 1, "not an email")).rejects.toThrow("Enter a valid email address");
   });
