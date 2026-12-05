@@ -3,9 +3,9 @@
 A Chrome extension for one person that takes the typing out of job hunting.
 
 **Fill this page.** On any job form (Workday, Greenhouse, Lever, Ashby and the like), click the
-extension and pick "Fill this page". Every visible field is filled from your own profile and
-resume. You review, fix what is wrong, and move to the next step yourself. It never presses
-Next or Submit.
+extension and pick "Fill this page". Every visible field is filled from your own profile text
+(which should say everything your resume says). You review, fix what is wrong, and move to the
+next step yourself. It never presses Next or Submit.
 
 **Email recruiter.** When a LinkedIn post says "send your resume to someone@company.com", paste
 that address into the extension. It drafts the email from your template (filling the company,
@@ -35,7 +35,8 @@ Right-click the extension icon → Options (or click "Settings ⚙" in the popup
   hiring post; `{{company}}`, `{{role}}` and `{{name}}` are the usual ones. Everything else is
   sent exactly as you wrote it. A blank the post does not answer stays visible as `{{word}}`
   so you can fill it in before sending.
-- **Resume**: one PDF, used for every form upload and every email.
+- **Resume**: one PDF, used for every form upload and every email. It is never sent to Claude,
+  so put everything on it into "About me" too.
 - **Gmail**: "Sign in with Google" after the setup below.
 
 ## Google Cloud setup (once)
@@ -83,17 +84,20 @@ a warning.
 
 - Press Next, Continue or Submit on a form.
 - Send an email without you clicking Send.
-- Invent facts about you. A factual field the profile and resume do not answer stays blank.
-  Open-ended questions ("Why do you want to work here?") are drafted from your profile, resume
-  and the company and role on the page, in your voice, for you to review.
+- Invent facts about you. A factual field the profile does not answer stays blank.
+  Open-ended questions ("Why do you want to work here?") are drafted from your profile and the
+  company and role on the page, in your voice, for you to review.
 
 ## Privacy
 
 Your profile, resume, API key and the log of sent emails live only in this browser's
-extension storage. When you fill a form, the page's field labels and options, your profile and
-your resume go to Anthropic. When you draft an email, the post text, your profile and your
-template go to Anthropic; the finished email and your resume go to Google to be sent. The
-extension injects nothing into pages until you click an action.
+extension storage. When you fill a form, the page's field labels and options and your profile
+go to Anthropic. When you draft an email, only the post text and your template go to Anthropic.
+Your resume PDF never goes to Anthropic; it is uploaded to forms and attached to emails, which
+go to Google to be sent. The extension injects nothing into pages until you click an action.
+
+Model: `claude-sonnet-5-5`. Roughly 1–2¢ per email draft and 2–3¢ per form page, so $5 of
+credit covers a few hundred emails or a few dozen multi-step applications.
 
 ## Development
 

@@ -37,7 +37,7 @@ describe("planFills", () => {
     );
     expect(fills).toEqual([{ id: "qa-1", value: "x" }]);
     const req = calls[0];
-    expect(req.model).toBe("claude-opus-5-5");
+    expect(req.model).toBe("claude-sonnet-5-5");
     expect(req.fallbacks).toBe("default");
     expect(req.betas).toEqual(["server-side-fallback-2026-07-01"]);
     expect(req.output_config.effort).toBe("medium");
@@ -46,19 +46,17 @@ describe("planFills", () => {
     expect(req.system[0].cache_control).toEqual({ type: "ephemeral" });
     const content = req.messages[0].content;
     expect(content[0].text).toContain("Name: Test");
-    expect(content[1]).toMatchObject({
-      type: "document",
-      source: { type: "base64", media_type: "application/pdf", data: "AA==" },
-      cache_control: { type: "ephemeral" },
-    });
-    expect(content[2].text).toContain('"label":"First name"');
-    expect(content[2].text).toContain('"heading":"h"');
+    expect(content.map((c: any) => c.type)).toEqual(["text", "text"]);
+    expect(content[0].cache_control).toEqual({ type: "ephemeral" });
+    expect(content[1].text).toContain('"label":"First name"');
+    expect(content[1].text).toContain('"heading":"h"');
   });
 
-  it("omits the document block when no resume is stored", async () => {
+  it("never sends the resume PDF; the profile is the source of truth", async () => {
     const { client, calls } = fakeClient({ fills: [] });
-    await planFills(client, { ...settings, resume: null }, [], { title: "", url: "", heading: "" });
-    expect(calls[0].messages[0].content.map((c: any) => c.type)).toEqual(["text", "text"]);
+    await planFills(client, settings, [], { title: "", url: "", heading: "" });
+    expect(JSON.stringify(calls[0])).not.toContain("application/pdf");
+    expect(JSON.stringify(calls[0])).not.toContain("AA==");
   });
 
   it("throws a plain error on refusal", async () => {
@@ -83,6 +81,7 @@ describe("draftEmail", () => {
     expect(text).toContain("Re {{role}}");
     expect(text).toContain("Hi {{name}}");
     expect(text).toContain("We hire an SDE II");
+    expect(text).not.toContain("Name: Test");
   });
 
   it("says when the post was not found", async () => {

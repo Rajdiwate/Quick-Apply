@@ -58,7 +58,8 @@ glance and one click, without leaving the LinkedIn tab.
 
 - Chrome extension, Manifest V3.
 - Claude through the Anthropic API with the owner's own API key (billed separately from a
-  Claude subscription). Model `claude-opus-5-5`.
+  Claude subscription). Model `claude-sonnet-5-5` at effort `medium` (changed from Opus with the
+  owner on 5 Dec 2026 to keep the per-email cost low; emails are ~90% of use).
 - Gmail through the Gmail API, authorised with the Chrome identity API
   (`chrome.identity.getAuthToken`). This needs a one-time Google Cloud setup by the owner
   (below), and it only works with the Google account that the Chrome profile itself is signed
@@ -209,9 +210,11 @@ see the expected shape, but nothing personal is in the repo.
 4. The description list and the page context go to Claude in one request, with a system prompt
    that says: fill factual fields only from the profile and resume and return nothing when they
    do not answer; pick exactly one of the given options for choice fields; for open-ended
-   questions, draft an answer in the first person in the owner's voice from the profile, the
-   resume and the page context, without inventing anything about the owner. The profile text and the resume PDF (as a document block)
-   go in the request with cache breakpoints so repeated pages reuse them. Structured output
+   questions, draft an answer in the first person in the owner's voice from the profile and the
+   page context, without inventing anything about the owner. The profile text goes in the
+   request with a cache breakpoint so repeated pages reuse it. The resume PDF is never sent to
+   Claude: the profile is the single source of truth about the owner (decided 5 Dec 2026), and
+   the PDF is only uploaded to forms and attached to emails. Structured output
    (`output_config.format`) returns `{ fills: [{ id, value, confidence }] }` where `value` is a
    string, an option text, `true`/`false` for a checkbox, `"resume"` for a file input, or null.
 5. The content script applies the fills: set the value through the element's native value
@@ -311,9 +314,9 @@ DOM test environment. Claude and Gmail calls are mocked. No end-to-end browser t
 
 ### Costs
 
-Each page fill sends the profile and resume (cached after the first page) and a few hundred
-tokens of field descriptions; a few cents per page. Each email draft is smaller. There is no
-other running cost.
+Each page fill sends the profile (cached after the first page) and a few hundred tokens of
+field descriptions; about 2–3¢ per page on Sonnet. Each email draft sends only the template
+and the post; about 1–2¢. There is no other running cost.
 
 ## Left to the builder
 

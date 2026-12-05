@@ -7,7 +7,9 @@ import type { Fill } from "../content/fill";
 import { EMAIL_SYSTEM, FILL_SYSTEM } from "./prompts";
 import type { Settings } from "./storage";
 
-export const MODEL = "claude-opus-5-5";
+// Sonnet keeps each call cheap; the profile text is the single source of truth about the
+// applicant (the resume PDF is only uploaded to forms and attached to emails, never sent here).
+export const MODEL = "claude-sonnet-5-5";
 const BETAS = ["server-side-fallback-2026-07-01"];
 
 const FillsSchema = z.object({
@@ -47,23 +49,7 @@ async function ask<S extends z.ZodType>(
   }
 }
 
-function profileBlock(s: Settings): BetaContentBlockParam {
-  return { type: "text", text: `# About the applicant\n${s.profile}` };
-}
-
-function resumeBlock(s: Settings): BetaContentBlockParam[] {
-  if (!s.resume) return [];
-  return [
-    {
-      type: "document",
-      source: { type: "base64", media_type: "application/pdf", data: s.resume.base64 },
-      title: s.resume.name,
-      cache_control: { type: "ephemeral" },
-    },
-  ];
-}
-
-/** One value per field, decided by Claude from the profile, resume and page context. */
+/** One value per field, decided by Claude from the profile and page context. */
 export async function planFills(
   client: Anthropic,
   s: Settings,
@@ -71,18 +57,17 @@ export async function planFills(
   context: PageContext,
 ): Promise<Fill[]> {
   const content: BetaContentBlockParam[] = [
-    profileBlock(s),
-    ...resumeBlock(s),
+    // The profile is the same on every page, so it ends the cached prefix.
+    { type: "text", text: `# About the applicant\n${s.profile}`, cache_control: { type: "ephemeral" } },
     { type: "text", text: `# Page\n${JSON.stringify(context)}\n\n# Fields\n${JSON.stringify(fields)}` },
   ];
   const { fills } = await ask(client, FILL_SYSTEM, content, FillsSchema);
   return fills;
 }
 
-/** The template with its placeholders filled from the post. */
+/** The template with its placeholders filled from the post. Needs no profile: only the post is read. */
 export async function draftEmail(client: Anthropic, s: Settings, post: string): Promise<EmailDraft> {
   const content: BetaContentBlockParam[] = [
-    profileBlock(s),
     {
       type: "text",
       text: `# Template subject\n${s.templateSubject}\n\n# Template body\n${s.templateBody}\n\n# Post\n${post || "(not found on the page)"}`,
