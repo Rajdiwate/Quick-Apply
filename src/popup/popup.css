@@ -74,6 +74,10 @@ button.link:hover { background: none; }
 
 .row { display: flex; gap: 8px; justify-content: flex-end; }
 .row button { flex: 1; }
+.row.inline { align-items: center; justify-content: flex-start; }
+.row.inline input[type="email"] { flex: 1; }
+.row.inline button { flex: 0 0 auto; }
+hr { border: 0; border-top: 1px solid var(--border); margin: 4px 0; }
 
 p { margin: 0; }
 .muted { color: var(--muted); font-size: 13px; }

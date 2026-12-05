@@ -53,7 +53,8 @@ describe("popup", () => {
     await initPopup(document, deps);
     expect($("#missing").textContent).toContain("Add API key in Settings");
     expect(visible("#fill")).toBe(false);
-    expect(visible("#email")).toBe(false);
+    expect(visible("#to")).toBe(false);
+    expect(visible("#draft")).toBe(false);
     $("#missingLink").click();
     expect(opened()).toBe(1);
   });
@@ -62,8 +63,18 @@ describe("popup", () => {
     const { deps } = setup({ ...ready, templateSubject: "", templateBody: "" }, { gmailStatus: { ok: true, value: { email: null } } });
     await initPopup(document, deps);
     expect(visible("#fill")).toBe(true);
-    expect(visible("#email")).toBe(false);
+    expect(visible("#to")).toBe(false);
+    expect(visible("#draft")).toBe(false);
     expect($("#emailMissing").textContent).toContain("Sign in to Gmail and add Email template in Settings");
+  });
+
+  it("has no separate email screen: the address box and Draft are on the home screen", async () => {
+    const { deps } = setup(ready);
+    await initPopup(document, deps);
+    expect(document.getElementById("email")).toBeNull();
+    expect(visible("#to")).toBe(true);
+    expect(visible("#draft")).toBe(true);
+    expect(visible("#fill")).toBe(true);
   });
 
   it("runs fill with the overwrite flag and shows the summary", async () => {
@@ -105,8 +116,8 @@ describe("popup", () => {
       draftEmail: { ok: true, value: { role: "SDE II", subject: "Re {{role}}", body: "Hi {{name}}", resumeName: "cv.pdf" } },
     });
     await initPopup(document, deps);
-    $("#email").click();
-    expect(visible("#emailForm")).toBe(true);
+    expect(visible("#to")).toBe(true);
+    expect(visible("#draft")).toBe(true);
     $<HTMLInputElement>("#to").value = "jane@acme.com";
     $("#draft").click();
     await tick();
@@ -136,7 +147,6 @@ describe("popup", () => {
       ],
     });
     await initPopup(document, deps);
-    $("#email").click();
     $<HTMLInputElement>("#to").value = "jane@acme.com";
     $("#draft").click();
     await tick();
@@ -159,5 +169,6 @@ describe("popup", () => {
     expect($("#sent").textContent).toContain("Sent to jane@acme.com");
     $("#done").click();
     expect(visible("#home")).toBe(true);
+    expect($<HTMLInputElement>("#to").value).toBe("");
   });
 });

@@ -15,28 +15,26 @@
   <p id="error" class="error" role="alert" hidden></p>
 
   <section id="home">
-    <p id="missing" class="missing" hidden><span id="missingText"></span> <button id="missingLink" type="button" class="link">Open Settings</button></p>
-    <div id="actions">
-      <button id="fill" type="button">Fill this page</button>
-      <label class="check"><input id="overwrite" type="checkbox"> Overwrite filled fields</label>
-      <button id="email" type="button" class="secondary">Email recruiter</button>
+    <div id="emailForm">
+      <label for="to">Recruiter email</label>
+      <div class="row inline">
+        <input id="to" type="email" placeholder="recruiter@company.com" autocomplete="off">
+        <button id="draft" type="button">Draft</button>
+      </div>
       <p id="emailMissing" class="missing" hidden></p>
     </div>
+    <hr>
+    <div id="actions" class="row inline">
+      <button id="fill" type="button" class="secondary">Fill this page</button>
+      <label class="check"><input id="overwrite" type="checkbox"> Overwrite filled fields</label>
+    </div>
+    <p id="missing" class="missing" hidden><span id="missingText"></span> <button id="missingLink" type="button" class="link">Open Settings</button></p>
   </section>
 
   <section id="fillResult" hidden>
     <p id="fillSummary"></p>
     <ul id="blankList"></ul>
     <button id="fillDone" type="button" class="secondary">Done</button>
-  </section>
-
-  <section id="emailForm" hidden>
-    <label for="to">To</label>
-    <input id="to" type="email" placeholder="recruiter@company.com" autocomplete="off">
-    <div class="row">
-      <button id="emailBack" type="button" class="secondary">Back</button>
-      <button id="draft" type="button">Draft</button>
-    </div>
   </section>
 
   <section id="preview" hidden>

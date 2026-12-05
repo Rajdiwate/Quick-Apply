@@ -10,7 +10,7 @@ export type PopupDeps = {
   now: () => Date;
 };
 
-const SCREENS = ["home", "fillResult", "emailForm", "preview", "sent"] as const;
+const SCREENS = ["home", "fillResult", "preview", "sent"] as const;
 type Screen = (typeof SCREENS)[number];
 
 export function daysAgo(sentAt: string, now: Date): string {
@@ -22,6 +22,8 @@ export function daysAgo(sentAt: string, now: Date): string {
 export async function initPopup(doc: Document, deps: PopupDeps): Promise<void> {
   const $ = <T extends HTMLElement>(id: string) => doc.getElementById(id) as T;
   const error = $("error");
+  const to = $<HTMLInputElement>("to");
+  const draft = $<HTMLButtonElement>("draft");
 
   const show = (screen: Screen) => {
     for (const s of SCREENS) $(s).hidden = s !== screen;
@@ -60,8 +62,7 @@ export async function initPopup(doc: Document, deps: PopupDeps): Promise<void> {
   if (forFill.length) {
     $("missingText").textContent = `Add ${forFill.join(", ")} in Settings`;
     $("missing").hidden = false;
-    $("fill").hidden = true;
-    $("overwrite").parentElement!.hidden = true;
+    $("actions").hidden = true;
   }
   $<HTMLInputElement>("overwrite").checked = false;
   show("home");
@@ -73,7 +74,8 @@ export async function initPopup(doc: Document, deps: PopupDeps): Promise<void> {
   const extra = forEmail.filter((m) => !forFill.includes(m));
   const problems = [...(signedIn ? [] : ["Sign in to Gmail"]), ...(extra.length ? [`add ${extra.join(", ")}`] : [])];
   if (shared || problems.length) {
-    $("email").hidden = true;
+    to.hidden = true;
+    draft.hidden = true;
     if (!shared) {
       $("emailMissing").textContent = `${problems.join(" and ")} in Settings`;
       $("emailMissing").hidden = false;
@@ -111,19 +113,13 @@ export async function initPopup(doc: Document, deps: PopupDeps): Promise<void> {
   $("fillDone").addEventListener("click", () => show("home"));
 
   // Email recruiter
-  const to = $<HTMLInputElement>("to");
   const role = $<HTMLInputElement>("role");
   const subject = $<HTMLInputElement>("subject");
   const body = $<HTMLTextAreaElement>("body");
   const sendButton = $<HTMLButtonElement>("send");
   const dupWarning = $("dupWarning");
 
-  $("email").addEventListener("click", () => {
-    show("emailForm");
-    to.focus();
-  });
-  $("emailBack").addEventListener("click", () => show("home"));
-  $("previewBack").addEventListener("click", () => show("emailForm"));
+  $("previewBack").addEventListener("click", () => show("home"));
 
   const refreshSend = () => {
     const unfilled = hasUnfilled(subject.value) || hasUnfilled(body.value);
@@ -133,7 +129,6 @@ export async function initPopup(doc: Document, deps: PopupDeps): Promise<void> {
   subject.addEventListener("input", refreshSend);
   body.addEventListener("input", refreshSend);
 
-  const draft = $<HTMLButtonElement>("draft");
   draft.addEventListener("click", async () => {
     const tabId = await deps.activeTabId();
     const result = await run<DraftResult>(draft, "Drafting…", { type: "draftEmail", tabId, to: to.value.trim() });
@@ -173,6 +168,10 @@ export async function initPopup(doc: Document, deps: PopupDeps): Promise<void> {
     to.value = "";
     show("home");
   });
+  to.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") draft.click();
+  });
+  if (!to.hidden) to.focus();
 }
 
 if (typeof chrome !== "undefined" && chrome.runtime?.id && document.getElementById("fill")) {
