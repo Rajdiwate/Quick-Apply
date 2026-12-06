@@ -183,9 +183,9 @@ After Send: "Sent to jane@acme.com" and a "Done" button.
 - About me: a large textarea of markdown. Help text: "Facts about you in your own words:
   contact details, links, work authorization, notice period, salary expectations, locations
   you'd relocate to, and answers you like to reuse for common questions."
-- Email template: subject line and body, each a textarea, with `{{company}}`, `{{role}}` and
-  `{{name}}` shown as examples. Claude rewrites the body per job; the subject's `{{word}}`
-  blanks are filled from the post.
+- Email template: subject line and body, each a textarea, with `{{role}}` shown as the
+  example. Claude rewrites the body per job; the subject's `{{word}}` blanks are filled from
+  the post.
 - Resumes: a file picker for one or more PDFs, and a list of the stored files with their sizes
   and a Remove link. A new file with a stored file's name replaces it. Each file is named for
   the kind of role it fits (for example `Backend.pdf`, `AI.pdf`); Claude picks one per form and

@@ -32,10 +32,10 @@ Right-click the extension icon → Options (or click "Settings ⚙" in the popup
   period, salary expectations, where you'd relocate, and answers you like to reuse. Replace the
   example text. Say which questions you want left blank (for example demographic questions).
 - **Email template**: a subject and body. Claude rewrites the body for each job. It keeps your
-  greeting, sign-off and links, and uses only facts from "About me" and your template. The subject is sent as you
-  wrote it, with any `{{word}}` filled from the post; `{{company}}`, `{{role}}` and `{{name}}`
-  are the usual ones. A blank the post does not answer stays visible as `{{word}}` so you can
-  fill it in before sending.
+  greeting, sign-off and links, and uses only facts from "About me" and your template. The
+  subject is sent as you wrote it, with any `{{word}}` filled from the post; `{{role}}` is the
+  usual one. A blank the post does not answer stays visible as `{{word}}` so you can fill it in
+  before sending.
 - **Resumes**: one or more PDFs. Name each for the kind of role it fits, for example
   `Backend.pdf` and `AI.pdf`. Claude picks one for each form and email from its name. The PDFs
   never go to Claude, so put everything on them into "About me" too.

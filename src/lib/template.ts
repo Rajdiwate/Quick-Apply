@@ -25,11 +25,11 @@ export function hasUnfilled(text: string): boolean {
 
 // Fictional example copy shown in Settings until the owner replaces it.
 
-export const DEFAULT_SUBJECT = "Application for {{role}} at {{company}}";
+export const DEFAULT_SUBJECT = "Application for {{role}}";
 
 export const DEFAULT_BODY = `Hi {{name}},
 
-I saw your post about the {{role}} opening at {{company}} and would love to be considered. I'm a software engineer with four years of experience building web products, most recently on a payments platform in TypeScript and Go.
+I saw your post about the {{role}} opening and would love to be considered. I'm a software engineer with four years of experience building web products, most recently on a payments platform in TypeScript and Go.
 
 My resume is attached. I'd be glad to talk whenever suits you.
 
