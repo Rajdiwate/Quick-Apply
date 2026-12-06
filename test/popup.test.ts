@@ -12,7 +12,7 @@ const ready: Settings = {
   profile: "p",
   templateSubject: "s",
   templateBody: "b",
-  resume: { name: "cv.pdf", base64: "AA==" },
+  resumes: [{ name: "cv.pdf", base64: "AA==" }],
 };
 
 type Replies = Partial<Record<Request["type"], Response<any> | Response<any>[]>>;

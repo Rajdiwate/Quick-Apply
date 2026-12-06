@@ -42,7 +42,7 @@ export async function fillPage(p: Ports, tabId: number, overwrite: boolean): Pro
     return { filled: 0, blank: [], embedded: collected.hasIframes };
   }
   const fills: Fill[] = await p.plan(p.client(s.apiKey), s, collected.fields, collected.context);
-  const outcome: FillOutcome = await p.tab(tabId, { type: "fill", fills, resume: s.resume });
+  const outcome: FillOutcome = await p.tab(tabId, { type: "fill", fills, resume: s.resumes[0] ?? null });
   const labelOf = new Map(collected.fields.map((f) => [f.id, f.label || f.id]));
   return {
     filled: outcome.filled.length,
@@ -65,7 +65,7 @@ export async function draftEmail(p: Ports, tabId: number, to: string): Promise<D
     role,
     subject: fillTemplate(s.templateSubject, values),
     body: fillTemplate(s.templateBody, values),
-    resumeName: s.resume?.name ?? "",
+    resumeName: s.resumes[0]?.name ?? "",
   };
 }
 
@@ -82,7 +82,7 @@ export async function sendEmail(p: Ports, req: Extract<Request, { type: "sendEma
   }
   const token = await p.token(false);
   if (!token) throw new Error("Gmail is not signed in (sign in in Settings)");
-  const mime = buildMime({ to: req.to, subject: req.subject, body: req.body, attachment: s.resume! });
+  const mime = buildMime({ to: req.to, subject: req.subject, body: req.body, attachment: s.resumes[0]! });
   await p.send(token, mime);
   await p.saveLog(appendSent(log, { to: req.to, role: req.role, sentAt: now.toISOString() }, now));
   return { sent: true };

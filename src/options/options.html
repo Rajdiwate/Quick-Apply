@@ -31,9 +31,11 @@
   </section>
 
   <section>
-    <label for="resume">Resume (PDF)</label>
-    <input id="resume" type="file" accept="application/pdf">
+    <label for="resume">Resumes (PDF)</label>
+    <input id="resume" type="file" accept="application/pdf" multiple>
+    <ul id="resumeList"></ul>
     <p id="resumeInfo" class="help">No resume yet</p>
+    <p class="help">Add one PDF per kind of role and name it for that role, for example Backend.pdf and AI.pdf. Claude picks the best one for each job. You can change it before sending.</p>
   </section>
 
   <section id="gmail">

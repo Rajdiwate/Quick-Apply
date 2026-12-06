@@ -5,7 +5,7 @@ export type Settings = {
   profile: string;
   templateSubject: string;
   templateBody: string;
-  resume: Resume | null;
+  resumes: Resume[];
 };
 
 /** One sent recruiter email. `sentAt` is an ISO timestamp. */
@@ -16,12 +16,19 @@ const EMPTY: Settings = {
   profile: "",
   templateSubject: "",
   templateBody: "",
-  resume: null,
+  resumes: [],
 };
 
 export async function loadSettings(): Promise<Settings> {
   const { settings } = await chrome.storage.local.get("settings");
-  return { ...EMPTY, ...(settings as Partial<Settings> | undefined) };
+  // Legacy settings hold a single `resume`; the next save drops it.
+  const { resume, ...rest } = (settings ?? {}) as Partial<Settings> & { resume?: Resume | null };
+  return { ...EMPTY, ...rest, resumes: rest.resumes ?? (resume ? [resume] : []) };
+}
+
+/** The resume with this file name, else the first one. */
+export function pickResume(resumes: Resume[], name: string | null | undefined): Resume | undefined {
+  return resumes.find((r) => r.name === name) ?? resumes[0];
 }
 
 export async function saveSettings(patch: Partial<Settings>): Promise<void> {
@@ -43,7 +50,7 @@ export function missingForFill(s: Settings): string[] {
   const missing: string[] = [];
   if (!s.apiKey.trim()) missing.push("API key");
   if (!s.profile.trim()) missing.push("About me");
-  if (!s.resume) missing.push("Resume");
+  if (!s.resumes.length) missing.push("Resume");
   return missing;
 }
 
@@ -52,6 +59,6 @@ export function missingForEmail(s: Settings): string[] {
   const missing: string[] = [];
   if (!s.apiKey.trim()) missing.push("API key");
   if (!s.templateSubject.trim() || !s.templateBody.trim()) missing.push("Email template");
-  if (!s.resume) missing.push("Resume");
+  if (!s.resumes.length) missing.push("Resume");
   return missing;
 }

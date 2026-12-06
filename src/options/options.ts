@@ -17,8 +17,7 @@ async function fileToResume(file: File): Promise<Resume> {
   return { name: file.name, base64: btoa(bin) };
 }
 
-function describeResume(resume: Resume | null): string {
-  if (!resume) return "No resume yet";
+function describeResume(resume: Resume): string {
   const kb = Math.round((resume.base64.length * 3) / 4 / 1024);
   return `${resume.name} · ${kb} KB`;
 }
@@ -30,13 +29,14 @@ export async function initOptions(doc: Document, deps: OptionsDeps): Promise<voi
   const templateSubject = $<HTMLInputElement>("templateSubject");
   const templateBody = $<HTMLTextAreaElement>("templateBody");
   const resumeInput = $<HTMLInputElement>("resume");
+  const resumeList = $("resumeList");
   const resumeInfo = $("resumeInfo");
   const gmailStatus = $("gmailStatus");
   const gmailButton = $<HTMLButtonElement>("gmailButton");
   const save = $<HTMLButtonElement>("save");
   const saved = $("saved");
 
-  let current = await deps.load();
+  const current = await deps.load();
   apiKey.value = current.apiKey;
   // Examples are placeholders only: nothing fictional can ever be saved as the owner's facts.
   profile.placeholder = DEFAULT_PROFILE;
@@ -45,7 +45,47 @@ export async function initOptions(doc: Document, deps: OptionsDeps): Promise<voi
   profile.value = current.profile;
   templateSubject.value = current.templateSubject;
   templateBody.value = current.templateBody;
-  resumeInfo.textContent = describeResume(current.resume);
+
+  const UNSAVED = "Click Save to apply";
+  let resumes = current.resumes;
+  const showResumes = () => {
+    resumeList.replaceChildren(
+      ...resumes.map((r) => {
+        const li = doc.createElement("li");
+        const remove = doc.createElement("button");
+        remove.type = "button";
+        remove.className = "link";
+        remove.textContent = "Remove";
+        remove.addEventListener("click", () => {
+          resumes = resumes.filter((x) => x !== r);
+          showResumes();
+          saved.textContent = UNSAVED;
+        });
+        li.append(`${describeResume(r)} `, remove);
+        return li;
+      }),
+    );
+    resumeInfo.hidden = resumes.length > 0;
+  };
+  showResumes();
+
+  resumeInput.addEventListener("change", async () => {
+    try {
+      const read = await Promise.all(Array.from(resumeInput.files ?? [], (file) => fileToResume(file)));
+      const picked = new Map(read.map((r) => [r.name, r]));
+      // A stored name is replaced where it stands, so the first (fallback) resume stays first.
+      resumes = [
+        ...resumes.map((r) => picked.get(r.name) ?? r),
+        ...[...picked.values()].filter((r) => !resumes.some((x) => x.name === r.name)),
+      ];
+      showResumes();
+      saved.textContent = UNSAVED;
+    } catch (err) {
+      saved.textContent = err instanceof Error ? err.message : String(err);
+    } finally {
+      resumeInput.value = "";
+    }
+  });
 
   let signedIn: string | null = null;
   const showGmail = (email: string | null) => {
@@ -68,21 +108,18 @@ export async function initOptions(doc: Document, deps: OptionsDeps): Promise<voi
   save.addEventListener("click", async () => {
     save.disabled = true;
     try {
-      const file = resumeInput.files?.[0];
-      const resume = file ? await fileToResume(file) : current.resume;
       const patch: Partial<Settings> = {
         apiKey: apiKey.value.trim(),
         profile: profile.value,
         templateSubject: templateSubject.value,
         templateBody: templateBody.value,
-        resume,
+        resumes,
       };
       await deps.save(patch);
-      current = { ...current, ...patch };
-      resumeInfo.textContent = describeResume(current.resume);
-      saved.textContent = "Saved";
+      // A Remove or pick made while saving is not in this patch.
+      saved.textContent = patch.resumes === resumes ? "Saved" : UNSAVED;
       setTimeout(() => {
-        saved.textContent = "";
+        if (saved.textContent === "Saved") saved.textContent = "";
       }, 2000);
     } catch (err) {
       saved.textContent = err instanceof Error ? err.message : String(err);

@@ -26,7 +26,7 @@ const settings: Settings = {
   profile: "Name: Test",
   templateSubject: "Re {{role}}",
   templateBody: "Hi {{name}}",
-  resume: { name: "cv.pdf", base64: "AA==" },
+  resumes: [{ name: "cv.pdf", base64: "AA==" }],
 };
 
 describe("planFills", () => {

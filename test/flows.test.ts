@@ -13,7 +13,7 @@ const fullSettings: Settings = {
   profile: "p",
   templateSubject: "s {{role}}",
   templateBody: "b {{name}}",
-  resume: { name: "cv.pdf", base64: "AA==" },
+  resumes: [{ name: "cv.pdf", base64: "AA==" }],
 };
 
 type Overrides = {
@@ -105,7 +105,7 @@ describe("fillPage", () => {
   });
 
   it("names missing settings", async () => {
-    const p = ports({ settings: { apiKey: "", resume: null } });
+    const p = ports({ settings: { apiKey: "", resumes: [] } });
     await expect(fillPage(p, 1, false)).rejects.toThrow("Missing in Settings: API key, Resume");
     expect(p.injected()).toBe(0);
   });
