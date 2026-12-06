@@ -136,6 +136,17 @@ export async function initPopup(doc: Document, deps: PopupDeps): Promise<void> {
   subject.addEventListener("input", refreshSend);
   body.addEventListener("input", refreshSend);
 
+  // The link in the email follows the resume that will be attached.
+  const linkOf = (name: string) => settings.resumes.find((r) => r.name === name)?.link || "{{resume_link}}";
+  let attached = "";
+  resumePick.addEventListener("change", () => {
+    const [from, to] = [linkOf(attached), linkOf(resumePick.value)];
+    subject.value = subject.value.split(from).join(to);
+    body.value = body.value.split(from).join(to);
+    attached = resumePick.value;
+    refreshSend();
+  });
+
   draft.addEventListener("click", async () => {
     const tabId = await deps.activeTabId();
     const result = await run<DraftResult>(draft, "Drafting…", { type: "draftEmail", tabId, to: to.value.trim() });
@@ -144,7 +155,7 @@ export async function initPopup(doc: Document, deps: PopupDeps): Promise<void> {
     role.value = result.role;
     subject.value = result.subject;
     body.value = result.body;
-    resumePick.value = result.resumeName;
+    resumePick.value = attached = result.resumeName;
     dupWarning.hidden = true;
     refreshSend();
     show("preview");

@@ -143,6 +143,33 @@ describe("popup", () => {
     expect(visible("#sendHint")).toBe(false);
   });
 
+  it("swaps the resume link in the body when another resume is picked", async () => {
+    const withLinks = {
+      ...ready,
+      resumes: [
+        { name: "cv.pdf", base64: "AA==", link: "https://drive.example/cv" },
+        { name: "AI.pdf", base64: "QQ==", link: "https://drive.example/ai" },
+        { name: "Old.pdf", base64: "Tw==" },
+      ],
+    };
+    const { deps } = setup(withLinks, {
+      draftEmail: { ok: true, value: { role: "SDE II", subject: "Re SDE II https://drive.example/cv", body: "Hi. Resume: https://drive.example/cv", resumeName: "cv.pdf" } },
+    });
+    await initPopup(document, deps);
+    $<HTMLInputElement>("#to").value = "jane@acme.com";
+    $("#draft").click();
+    await tick();
+    const pick = $<HTMLSelectElement>("#resumePick");
+    pick.value = "AI.pdf";
+    pick.dispatchEvent(new Event("change"));
+    expect($<HTMLTextAreaElement>("#body").value).toBe("Hi. Resume: https://drive.example/ai");
+    expect($<HTMLInputElement>("#subject").value).toBe("Re SDE II https://drive.example/ai");
+    pick.value = "Old.pdf";
+    pick.dispatchEvent(new Event("change"));
+    expect($<HTMLTextAreaElement>("#body").value).toBe("Hi. Resume: {{resume_link}}");
+    expect($<HTMLButtonElement>("#send").disabled).toBe(true);
+  });
+
   it("shows the duplicate warning and sends on Send anyway", async () => {
     const { deps, requests } = setup(ready, {
       draftEmail: { ok: true, value: { role: "SDE II", subject: "Re SDE II", body: "Hi Jane", resumeName: "cv.pdf" } },

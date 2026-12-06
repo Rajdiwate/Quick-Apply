@@ -181,6 +181,17 @@ describe("draftEmail", () => {
     expect(result.resumeName).toBe("cv.pdf");
   });
 
+  it("fills {{resume_link}} with the suggested resume's link, and keeps it when that resume has none", async () => {
+    const resumes = [
+      { name: "cv.pdf", base64: "AA==" },
+      { name: "AI.pdf", base64: "QQ==", link: "https://drive.example/ai" },
+    ];
+    const withLink = ports({ settings: { resumes }, post: "We hire", draft: { role: "", values: [], body: "Resume: {{resume_link}}", resume: "AI.pdf" } });
+    expect((await draftEmail(withLink, 1, "jane@acme.com")).body).toBe("Resume: https://drive.example/ai");
+    const noLink = ports({ settings: { resumes }, post: "We hire", draft: { role: "", values: [], body: "Resume: {{resume_link}}", resume: "cv.pdf" } });
+    expect((await draftEmail(noLink, 1, "jane@acme.com")).body).toBe("Resume: {{resume_link}}");
+  });
+
   it("keeps the template body when the post is not found", async () => {
     const p = ports({ post: "", draft: { role: "", values: [{ name: "name", value: null }], body: "Hi there, tailored." } });
     expect((await draftEmail(p, 1, "jane@acme.com")).body).toBe("b {{name}}");

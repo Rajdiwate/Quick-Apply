@@ -21,6 +21,6 @@ Rules:
   - Name the role. In one or two sentences, say why the applicant fits, using only facts from the profile or the template that match the post.
   - Never invent experience, employers, numbers or claims the profile does not support. Leave out salary, notice period and other personal details unless the template already has them.
   - Keep it no longer than the template.
-  - Replace a {{placeholder}} with its value from the post. Leave it exactly as written if the post does not say.
+  - Replace a {{placeholder}} with its value from the post. Leave it exactly as written if the post does not say. Always keep {{resume_link}} exactly as written; it is filled in later.
   - Plain text, no markdown.
 - "resume": the one resume file name that best fits the role, copied exactly from the list. Return null if you cannot tell.`;

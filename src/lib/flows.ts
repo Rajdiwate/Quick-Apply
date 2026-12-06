@@ -65,14 +65,15 @@ export async function draftEmail(p: Ports, tabId: number, to: string): Promise<D
   const found = Object.fromEntries(draft.values.map((v) => [v.name, v.value]));
   // The detected job title and a {{role}} blank are the same fact; use whichever Claude filled.
   const role = draft.role || found.role || "";
-  const values = { ...found, role: found.role || role || null };
+  const resume = pickResume(s.resumes, draft.resume);
+  const values = { ...found, role: found.role || role || null, resume_link: resume?.link || null };
   // With no post there is nothing to tailor to, so the template keeps its blanks and Send stays blocked.
   const body = post && draft.body.trim() ? draft.body : s.templateBody;
   return {
     role,
     subject: fillTemplate(s.templateSubject, values),
     body: fillTemplate(body, values),
-    resumeName: pickResume(s.resumes, draft.resume)?.name ?? "",
+    resumeName: resume?.name ?? "",
   };
 }
 
