@@ -23,7 +23,7 @@ type Overrides = {
   planResume?: string | null;
   fill?: { filled: string[]; blank: string[] };
   post?: string;
-  draft?: { role: string; values: Record<string, string | null>; body?: string; resume?: string | null };
+  draft?: { role: string; values: { name: string; value: string | null }[]; body?: string; resume?: string | null };
   log?: SentEntry[];
   token?: string | null;
 };
@@ -57,7 +57,7 @@ function ports(o: Overrides = {}) {
       planCalls++;
       return { fills: o.plan ?? [], resume: o.planResume ?? null };
     },
-    draft: async () => ({ role: "", values: {}, body: "", resume: null, ...o.draft }),
+    draft: async () => ({ role: "", values: [], body: "", resume: null, ...o.draft }),
     token: async () => (o.token === undefined ? "tok" : o.token),
     send: async (_token, mime) => {
       sent.push(mime);
@@ -157,7 +157,10 @@ describe("draftEmail", () => {
       post: "We hire",
       draft: {
         role: "SDE II",
-        values: { role: "SDE II", name: null },
+        values: [
+          { name: "role", value: "SDE II" },
+          { name: "name", value: null },
+        ],
         body: "Hi {{name}}, I build backends for {{role}} work.",
         resume: "AI.pdf",
       },
@@ -172,19 +175,19 @@ describe("draftEmail", () => {
   });
 
   it("falls back to the template body, filling its blanks, and the first resume when Claude gives neither", async () => {
-    const p = ports({ post: "We hire", draft: { role: "SDE II", values: { name: "Jane" }, body: " ", resume: null } });
+    const p = ports({ post: "We hire", draft: { role: "SDE II", values: [{ name: "name", value: "Jane" }], body: " ", resume: null } });
     const result = await draftEmail(p, 1, "jane@acme.com");
     expect(result.body).toBe("b Jane");
     expect(result.resumeName).toBe("cv.pdf");
   });
 
   it("keeps the template body when the post is not found", async () => {
-    const p = ports({ post: "", draft: { role: "", values: { name: null }, body: "Hi there, tailored." } });
+    const p = ports({ post: "", draft: { role: "", values: [{ name: "name", value: null }], body: "Hi there, tailored." } });
     expect((await draftEmail(p, 1, "jane@acme.com")).body).toBe("b {{name}}");
   });
 
   it("uses the detected role for a {{role}} blank when Claude leaves the value empty", async () => {
-    const p = ports({ post: "We hire", draft: { role: "SDE II", values: {} } });
+    const p = ports({ post: "We hire", draft: { role: "SDE II", values: [] } });
     const result = await draftEmail(p, 1, "jane@acme.com");
     expect(result.subject).toBe("s SDE II");
     expect(result.role).toBe("SDE II");

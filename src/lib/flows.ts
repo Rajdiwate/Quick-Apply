@@ -62,9 +62,10 @@ export async function draftEmail(p: Ports, tabId: number, to: string): Promise<D
   await p.inject(tabId);
   const { post } = (await p.tab(tabId, { type: "findPost", email })) as { post: string };
   const draft = await p.draft(p.client(s.apiKey), s, post);
+  const found = Object.fromEntries(draft.values.map((v) => [v.name, v.value]));
   // The detected job title and a {{role}} blank are the same fact; use whichever Claude filled.
-  const role = draft.role || draft.values.role || "";
-  const values = { ...draft.values, role: draft.values.role || role || null };
+  const role = draft.role || found.role || "";
+  const values = { ...found, role: found.role || role || null };
   // With no post there is nothing to tailor to, so the template keeps its blanks and Send stays blocked.
   const body = post && draft.body.trim() ? draft.body : s.templateBody;
   return {

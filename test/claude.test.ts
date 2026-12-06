@@ -79,7 +79,7 @@ describe("planFills", () => {
 
 describe("draftEmail", () => {
   it("sends the profile, resume names, template body, subject placeholders and post", async () => {
-    const reply = { role: "SDE II", values: { role: "SDE II" }, body: "Hi Jane", resume: "cv.pdf" };
+    const reply = { role: "SDE II", values: [{ name: "role", value: "SDE II" }], body: "Hi Jane", resume: "cv.pdf" };
     const { client, calls } = fakeClient(reply);
     expect(await draftEmail(client, settings, "We hire an SDE II, contact Jane")).toEqual(reply);
     const content = calls[0].messages[0].content;
@@ -88,15 +88,16 @@ describe("draftEmail", () => {
     expect(text).toContain("Name: Test");
     expect(text).toContain('["cv.pdf"]');
     expect(text).toContain("Hi {{name}}");
-    expect(text).toContain('# Subject placeholders\n["role"]');
+    expect(text).toContain('# Placeholders\n["role","name"]');
     expect(text).toContain("We hire an SDE II");
     expect(JSON.stringify(calls[0])).not.toContain("AA==");
     const schema = calls[0].output_config.format.schema;
+    expect(schema.properties.values.type).toBe("array");
     expect(schema.properties.resume.anyOf[0].enum).toEqual(["cv.pdf"]);
   });
 
   it("says when the post was not found", async () => {
-    const { client, calls } = fakeClient({ role: "", values: {}, body: "b", resume: null });
+    const { client, calls } = fakeClient({ role: "", values: [], body: "b", resume: null });
     await draftEmail(client, settings, "");
     const text = calls[0].messages[0].content.map((c: any) => c.text).join("\n");
     expect(text).toContain("(not found on the page)");

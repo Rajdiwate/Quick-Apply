@@ -249,10 +249,10 @@ next step if needed.
    LinkedIn's "…more" truncation is handled by reading the element's full text content, which
    includes the hidden part. If the address is not on the page, the post text is empty.
 2. Claude gets the profile, the resume file names and the template body (cached), then the
-   subject's placeholder names and the post text. It returns `{ role, values, body, resume }`:
-   a value per subject placeholder (null when the post does not say), the job title, the body
-   rewritten for the post, and the best-fitting resume name, which the schema limits to the
-   stored names. The extension fills
+   template's placeholder names and the post text. It returns `{ role, values, body, resume }`:
+   `values` as `{ name, value }` pairs (a record would reach the API's strict schema as an
+   object with no allowed keys), the job title, the body rewritten for the post, and the
+   best-fitting resume name, which the schema limits to the stored names. The extension fills
    the subject itself, so its wording never changes, and a null keeps its `{{placeholder}}`
    visible. With no post, or an empty body, the template body is used with its blanks filled
    locally; anything still unknown keeps Send blocked.

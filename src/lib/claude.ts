@@ -23,10 +23,11 @@ const fillsSchema = (s: Settings) =>
 
 export type FillPlan = z.infer<ReturnType<typeof fillsSchema>>;
 
+// Pairs rather than a record: the API's strict schema turns a record into an object with no allowed keys.
 const emailSchema = (s: Settings) =>
   z.object({
     role: z.string(),
-    values: z.record(z.string(), z.string().nullable()),
+    values: z.array(z.object({ name: z.string(), value: z.string().nullable() })),
     body: z.string(),
     resume: resumeName(s),
   });
@@ -86,7 +87,7 @@ export async function planFills(
 }
 
 /**
- * The subject's placeholder values, the template body rewritten for the post, and the
+ * The template's placeholder values, the template body rewritten for the post, and the
  * best-fitting resume name. The subject is substituted locally, so its wording never changes.
  */
 export async function draftEmail(client: Anthropic, s: Settings, post: string): Promise<EmailDraft> {
@@ -98,7 +99,7 @@ export async function draftEmail(client: Anthropic, s: Settings, post: string): 
     },
     {
       type: "text",
-      text: `# Subject placeholders\n${JSON.stringify(placeholders(s.templateSubject))}\n\n# Post\n${post || "(not found on the page)"}`,
+      text: `# Placeholders\n${JSON.stringify(placeholders(`${s.templateSubject}\n${s.templateBody}`))}\n\n# Post\n${post || "(not found on the page)"}`,
     },
   ];
   return ask(client, EMAIL_SYSTEM, content, emailSchema(s));
