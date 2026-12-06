@@ -38,7 +38,10 @@ Right-click the extension icon → Options (or click "Settings ⚙" in the popup
   before sending.
 - **Resumes**: one or more PDFs. Name each for the kind of role it fits, for example
   `Backend.pdf` and `AI.pdf`. Claude picks one for each form and email from its name. The PDFs
-  never go to Claude, so put everything on them into "About me" too.
+  never go to Claude, so put everything on them into "About me" too. Each resume can also have a
+  link, such as a Google Drive share link. Put `{{resume_link}}` in your template, and the link
+  of the attached resume goes there. If you pick another resume in the preview, the link changes
+  with it. A resume with no link leaves `{{resume_link}}` showing, so you can't send by mistake.
 - **Gmail**: "Sign in with Google" after the setup below.
 
 ## Google Cloud setup (once)

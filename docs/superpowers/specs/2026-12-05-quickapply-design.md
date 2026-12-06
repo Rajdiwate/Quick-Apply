@@ -191,7 +191,9 @@ After Send: "Sent to jane@acme.com" and a "Done" button.
 - Resumes: a file picker for one or more PDFs, and a list of the stored files with their sizes
   and a Remove link. A new file with a stored file's name replaces it. Each file is named for
   the kind of role it fits (for example `Backend.pdf`, `AI.pdf`); Claude picks one per form and
-  per email from the names.
+  per email from the names. Each resume has an optional link field. The extension, not Claude,
+  fills `{{resume_link}}` with the attached resume's link and swaps it when the preview's resume
+  changes; with no link the blank stays and blocks Send.
 - Gmail: "Sign in with Google" / "Signed in as x@gmail.com" with a "Sign out" link.
 - Save button; a line confirming the save.
 
@@ -277,7 +279,7 @@ next step if needed.
 ### Storage
 
 All in `chrome.storage.local` (with the `unlimitedStorage` permission so the resume fits):
-`apiKey`, `profile`, `templateSubject`, `templateBody`, `resumes` (array of `{ name, base64 }`),
+`apiKey`, `profile`, `templateSubject`, `templateBody`, `resumes` (array of `{ name, base64, link? }`),
 `sentLog` (array). Settings saved with the older single `resume` load as a one-item list. Nothing is synced. The API key is stored as entered; this is a single-user
 tool on the owner's own machine, and the key is only ever sent to `api.anthropic.com`.
 
@@ -372,3 +374,5 @@ thinking included. There is no other running cost.
 - Both calls run on `claude-haiku-5-5` at `medium` effort instead of `claude-sonnet-5-5`, to cut
   the cost per call about 20 times; no quality eval yet, so the owner judges the first drafts
   and fills. (6 Dec 2026)
+- A link per resume fills `{{resume_link}}`, so the link always matches the attached file.
+  (6 Dec 2026)
