@@ -23,7 +23,7 @@ type Overrides = {
   planResume?: string | null;
   fill?: { filled: string[]; blank: string[] };
   post?: string;
-  draft?: { role: string; values: Record<string, string | null> };
+  draft?: { role: string; values: Record<string, string | null>; body?: string; resume?: string | null };
   log?: SentEntry[];
   token?: string | null;
 };
@@ -57,7 +57,7 @@ function ports(o: Overrides = {}) {
       planCalls++;
       return { fills: o.plan ?? [], resume: o.planResume ?? null };
     },
-    draft: async () => o.draft ?? { role: "", values: {} },
+    draft: async () => ({ role: "", values: {}, body: "", resume: null, ...o.draft }),
     token: async () => (o.token === undefined ? "tok" : o.token),
     send: async (_token, mime) => {
       sent.push(mime);
@@ -109,7 +109,7 @@ describe("fillPage", () => {
     const ai = { name: "AI.pdf", base64: "QQ==" };
     const p = ports({
       settings: { resumes: [{ name: "cv.pdf", base64: "AA==" }, ai] },
-      collect: { fields: [f("qa-1", "Resume")], context: ctx, hasIframes: false },
+      collect: { fields: [{ ...f("qa-1", "Resume"), kind: "file" }], context: ctx, hasIframes: false },
       plan: [{ id: "qa-1", value: "resume" }],
       planResume: "AI.pdf",
       fill: { filled: ["qa-1"], blank: [] },
@@ -120,12 +120,27 @@ describe("fillPage", () => {
 
   it("falls back to the first resume when Claude names one that does not exist", async () => {
     const p = ports({
-      collect: { fields: [f("qa-1", "Resume")], context: ctx, hasIframes: false },
+      collect: { fields: [{ ...f("qa-1", "Resume"), kind: "file" }], context: ctx, hasIframes: false },
       plan: [{ id: "qa-1", value: "resume" }],
       planResume: "Missing.pdf",
       fill: { filled: ["qa-1"], blank: [] },
     });
     expect((await fillPage(p, 1, false)).resume).toBe("cv.pdf");
+  });
+
+  it("reports no upload for a non-file field or a file field that did not fill", async () => {
+    const notFile = ports({
+      collect: { fields: [{ ...f("qa-1", "Document"), kind: "select" }], context: ctx, hasIframes: false },
+      plan: [{ id: "qa-1", value: "resume" }],
+      fill: { filled: ["qa-1"], blank: [] },
+    });
+    expect((await fillPage(notFile, 1, false)).resume).toBeNull();
+    const failed = ports({
+      collect: { fields: [{ ...f("qa-1", "Resume"), kind: "file" }], context: ctx, hasIframes: false },
+      plan: [{ id: "qa-1", value: "resume" }],
+      fill: { filled: [], blank: ["qa-1"] },
+    });
+    expect((await fillPage(failed, 1, false)).resume).toBeNull();
   });
 
   it("names missing settings", async () => {
@@ -136,15 +151,36 @@ describe("fillPage", () => {
 });
 
 describe("draftEmail", () => {
-  it("finds the post, fills the template blanks locally, and returns the resume name", async () => {
-    const p = ports({ post: "We hire", draft: { role: "SDE II", values: { role: "SDE II", name: null } } });
+  it("fills the subject locally, takes Claude's body, and suggests the resume Claude picks", async () => {
+    const p = ports({
+      settings: { resumes: [{ name: "cv.pdf", base64: "AA==" }, { name: "AI.pdf", base64: "QQ==" }] },
+      post: "We hire",
+      draft: {
+        role: "SDE II",
+        values: { role: "SDE II", name: null },
+        body: "Hi {{name}}, I build backends for {{role}} work.",
+        resume: "AI.pdf",
+      },
+    });
     expect(await draftEmail(p, 1, " Jane@Acme.com ")).toEqual({
       role: "SDE II",
       subject: "s SDE II",
-      body: "b {{name}}",
-      resumeName: "cv.pdf",
+      body: "Hi {{name}}, I build backends for SDE II work.",
+      resumeName: "AI.pdf",
     });
     expect(p.tabMessages[0]).toEqual({ type: "findPost", email: "jane@acme.com" });
+  });
+
+  it("falls back to the template body, filling its blanks, and the first resume when Claude gives neither", async () => {
+    const p = ports({ post: "We hire", draft: { role: "SDE II", values: { name: "Jane" }, body: " ", resume: null } });
+    const result = await draftEmail(p, 1, "jane@acme.com");
+    expect(result.body).toBe("b Jane");
+    expect(result.resumeName).toBe("cv.pdf");
+  });
+
+  it("keeps the template body when the post is not found", async () => {
+    const p = ports({ post: "", draft: { role: "", values: { name: null }, body: "Hi there, tailored." } });
+    expect((await draftEmail(p, 1, "jane@acme.com")).body).toBe("b {{name}}");
   });
 
   it("uses the detected role for a {{role}} blank when Claude leaves the value empty", async () => {
@@ -160,7 +196,15 @@ describe("draftEmail", () => {
 });
 
 describe("sendEmail", () => {
-  const req = { type: "sendEmail", to: "jane@acme.com", role: "sde ii", subject: "s", body: "b", force: false } as const;
+  const req = {
+    type: "sendEmail",
+    to: "jane@acme.com",
+    role: "sde ii",
+    subject: "s",
+    body: "b",
+    resume: "cv.pdf",
+    force: false,
+  } as const;
 
   it("refuses to send a 2-day duplicate unless forced, then logs the send", async () => {
     const dup = { to: "jane@acme.com", role: "SDE II", sentAt: "2026-12-04T12:00:00Z" };
@@ -172,6 +216,18 @@ describe("sendEmail", () => {
     expect(p.sent[0]).toContain("To: jane@acme.com");
     expect(p.savedLog.at(-1)!.length).toBe(2);
     expect(p.savedLog.at(-1)!.at(-1)).toEqual({ to: "jane@acme.com", role: "sde ii", sentAt: "2026-12-05T12:00:00.000Z" });
+  });
+
+  it("attaches the chosen resume", async () => {
+    const p = ports({ settings: { resumes: [{ name: "cv.pdf", base64: "AA==" }, { name: "AI.pdf", base64: "QQ==" }] } });
+    await sendEmail(p, { ...req, resume: "AI.pdf" });
+    expect(p.sent[0]).toContain('filename="AI.pdf"');
+  });
+
+  it("refuses when the chosen resume is gone", async () => {
+    const p = ports();
+    await expect(sendEmail(p, { ...req, resume: "Removed.pdf" })).rejects.toThrow("Pick a resume to attach");
+    expect(p.sent.length).toBe(0);
   });
 
   it("refuses while a placeholder remains", async () => {

@@ -4,7 +4,7 @@ import type { SentEntry } from "./storage";
 export type Request =
   | { type: "fillPage"; tabId: number; overwrite: boolean }
   | { type: "draftEmail"; tabId: number; to: string }
-  | { type: "sendEmail"; to: string; role: string; subject: string; body: string; force: boolean }
+  | { type: "sendEmail"; to: string; role: string; subject: string; body: string; resume: string; force: boolean }
   | { type: "gmailStatus" }
   | { type: "gmailSignIn" }
   | { type: "gmailSignOut" };

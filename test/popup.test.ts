@@ -12,7 +12,10 @@ const ready: Settings = {
   profile: "p",
   templateSubject: "s",
   templateBody: "b",
-  resumes: [{ name: "cv.pdf", base64: "AA==" }],
+  resumes: [
+    { name: "cv.pdf", base64: "AA==" },
+    { name: "AI.pdf", base64: "QQ==" },
+  ],
 };
 
 type Replies = Partial<Record<Request["type"], Response<any> | Response<any>[]>>;
@@ -125,7 +128,9 @@ describe("popup", () => {
     expect(visible("#preview")).toBe(true);
     expect($("#toText").textContent).toBe("jane@acme.com");
     expect($<HTMLInputElement>("#role").value).toBe("SDE II");
-    expect($("#attachment").textContent).toContain("cv.pdf");
+    const pick = $<HTMLSelectElement>("#resumePick");
+    expect(Array.from(pick.options).map((o) => o.value)).toEqual(["cv.pdf", "AI.pdf"]);
+    expect(pick.value).toBe("cv.pdf");
     expect($<HTMLButtonElement>("#send").disabled).toBe(true);
     expect(visible("#sendHint")).toBe(true);
     expect($("#sendHint").textContent).toContain("{{");
@@ -150,6 +155,7 @@ describe("popup", () => {
     $<HTMLInputElement>("#to").value = "jane@acme.com";
     $("#draft").click();
     await tick();
+    $<HTMLSelectElement>("#resumePick").value = "AI.pdf";
     $("#send").click();
     await tick();
     expect(requests[2]).toEqual({
@@ -158,6 +164,7 @@ describe("popup", () => {
       role: "SDE II",
       subject: "Re SDE II",
       body: "Hi Jane",
+      resume: "AI.pdf",
       force: false,
     });
     expect(visible("#dupWarning")).toBe(true);

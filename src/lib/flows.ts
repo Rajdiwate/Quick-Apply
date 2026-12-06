@@ -45,7 +45,8 @@ export async function fillPage(p: Ports, tabId: number, overwrite: boolean): Pro
   const resume = pickResume(s.resumes, plan.resume) ?? null;
   const outcome: FillOutcome = await p.tab(tabId, { type: "fill", fills: plan.fills, resume });
   const labelOf = new Map(collected.fields.map((f) => [f.id, f.label || f.id]));
-  const uploaded = plan.fills.some((f) => f.value === "resume" && outcome.filled.includes(f.id));
+  const fileIds = new Set(collected.fields.filter((f) => f.kind === "file").map((f) => f.id));
+  const uploaded = plan.fills.some((f) => f.value === "resume" && fileIds.has(f.id) && outcome.filled.includes(f.id));
   return {
     filled: outcome.filled.length,
     blank: outcome.blank.map((id) => labelOf.get(id) ?? id),
@@ -64,11 +65,13 @@ export async function draftEmail(p: Ports, tabId: number, to: string): Promise<D
   // The detected job title and a {{role}} blank are the same fact; use whichever Claude filled.
   const role = draft.role || draft.values.role || "";
   const values = { ...draft.values, role: draft.values.role || role || null };
+  // With no post there is nothing to tailor to, so the template keeps its blanks and Send stays blocked.
+  const body = post && draft.body.trim() ? draft.body : s.templateBody;
   return {
     role,
     subject: fillTemplate(s.templateSubject, values),
-    body: fillTemplate(s.templateBody, values),
-    resumeName: s.resumes[0]?.name ?? "",
+    body: fillTemplate(body, values),
+    resumeName: pickResume(s.resumes, draft.resume)?.name ?? "",
   };
 }
 
@@ -77,6 +80,8 @@ export async function sendEmail(p: Ports, req: Extract<Request, { type: "sendEma
     throw new Error("Fill in the remaining {{...}} blanks before sending");
   }
   const s = await readySettings(p, missingForEmail);
+  const attachment = s.resumes.find((r) => r.name === req.resume);
+  if (!attachment) throw new Error("Pick a resume to attach");
   const log = await p.log();
   const now = p.now();
   if (!req.force) {
@@ -85,7 +90,7 @@ export async function sendEmail(p: Ports, req: Extract<Request, { type: "sendEma
   }
   const token = await p.token(false);
   if (!token) throw new Error("Gmail is not signed in (sign in in Settings)");
-  const mime = buildMime({ to: req.to, subject: req.subject, body: req.body, attachment: s.resumes[0]! });
+  const mime = buildMime({ to: req.to, subject: req.subject, body: req.body, attachment });
   await p.send(token, mime);
   await p.saveLog(appendSent(log, { to: req.to, role: req.role, sentAt: now.toISOString() }, now));
   return { sent: true };

@@ -45,7 +45,7 @@ section { display: grid; gap: 8px; }
 label { font-weight: 600; font-size: 13px; }
 .check { display: flex; align-items: center; gap: 6px; font-weight: 400; color: var(--muted); }
 
-input[type="text"], input[type="email"], textarea {
+input[type="text"], input[type="email"], textarea, select {
   width: 100%;
   font: inherit;
   color: inherit;

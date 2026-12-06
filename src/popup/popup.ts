@@ -117,7 +117,13 @@ export async function initPopup(doc: Document, deps: PopupDeps): Promise<void> {
   const role = $<HTMLInputElement>("role");
   const subject = $<HTMLInputElement>("subject");
   const body = $<HTMLTextAreaElement>("body");
+  const resumePick = $<HTMLSelectElement>("resumePick");
   const sendButton = $<HTMLButtonElement>("send");
+  for (const r of settings.resumes) {
+    const option = doc.createElement("option");
+    option.value = option.textContent = r.name;
+    resumePick.appendChild(option);
+  }
   const dupWarning = $("dupWarning");
 
   $("previewBack").addEventListener("click", () => show("home"));
@@ -138,7 +144,7 @@ export async function initPopup(doc: Document, deps: PopupDeps): Promise<void> {
     role.value = result.role;
     subject.value = result.subject;
     body.value = result.body;
-    $("attachment").textContent = result.resumeName ? `📎 ${result.resumeName}` : "";
+    resumePick.value = result.resumeName;
     dupWarning.hidden = true;
     refreshSend();
     show("preview");
@@ -151,6 +157,7 @@ export async function initPopup(doc: Document, deps: PopupDeps): Promise<void> {
       role: role.value.trim(),
       subject: subject.value,
       body: body.value,
+      resume: resumePick.value,
       force,
     });
     if (!result) return;

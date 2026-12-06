@@ -54,6 +54,7 @@ describe("planFills", () => {
     expect(content[0].cache_control).toEqual({ type: "ephemeral" });
     expect(content[1].text).toContain('"label":"First name"');
     expect(content[1].text).toContain('"heading":"h"');
+    expect(req.output_config.format.schema.properties.resume.anyOf[0].enum).toEqual(["cv.pdf"]);
   });
 
   it("never sends the resume PDF; the profile is the source of truth", async () => {
@@ -77,19 +78,25 @@ describe("planFills", () => {
 });
 
 describe("draftEmail", () => {
-  it("asks only for the placeholder values and the role, sending the placeholder names and the post", async () => {
-    const { client, calls } = fakeClient({ role: "SDE II", values: { role: "SDE II", name: "Jane" } });
-    const result = await draftEmail(client, settings, "We hire an SDE II, contact Jane");
-    expect(result).toEqual({ role: "SDE II", values: { role: "SDE II", name: "Jane" } });
-    const text = calls[0].messages[0].content.map((c: any) => c.text).join("\n");
-    expect(text).toContain('["role","name"]');
+  it("sends the profile, resume names, template body, subject placeholders and post", async () => {
+    const reply = { role: "SDE II", values: { role: "SDE II" }, body: "Hi Jane", resume: "cv.pdf" };
+    const { client, calls } = fakeClient(reply);
+    expect(await draftEmail(client, settings, "We hire an SDE II, contact Jane")).toEqual(reply);
+    const content = calls[0].messages[0].content;
+    expect(content[0].cache_control).toEqual({ type: "ephemeral" });
+    const text = content.map((c: any) => c.text).join("\n");
+    expect(text).toContain("Name: Test");
+    expect(text).toContain('["cv.pdf"]');
+    expect(text).toContain("Hi {{name}}");
+    expect(text).toContain('# Subject placeholders\n["role"]');
     expect(text).toContain("We hire an SDE II");
-    expect(text).not.toContain("Name: Test");
-    expect(text).not.toContain("Hi {{name}}");
+    expect(JSON.stringify(calls[0])).not.toContain("AA==");
+    const schema = calls[0].output_config.format.schema;
+    expect(schema.properties.resume.anyOf[0].enum).toEqual(["cv.pdf"]);
   });
 
   it("says when the post was not found", async () => {
-    const { client, calls } = fakeClient({ role: "", values: {} });
+    const { client, calls } = fakeClient({ role: "", values: {}, body: "b", resume: null });
     await draftEmail(client, settings, "");
     const text = calls[0].messages[0].content.map((c: any) => c.text).join("\n");
     expect(text).toContain("(not found on the page)");
