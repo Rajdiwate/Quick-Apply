@@ -9,7 +9,7 @@
 <body>
 <main>
   <h1>QuickApply settings</h1>
-  <p class="muted">Everything here stays in this browser. Your profile and resume go to Anthropic when you fill a form or draft an email; emails go out through your Gmail.</p>
+  <p class="muted">Everything here stays in this browser. Your profile goes to Anthropic with the page or post text when you fill a form or draft an email, and your email template goes too when you draft one. Your resume PDFs never do, only their names. Emails go out through your Gmail.</p>
 
   <section>
     <label for="apiKey">Anthropic API key</label>
@@ -27,7 +27,7 @@
     <label for="templateSubject">Email template</label>
     <input id="templateSubject" type="text" placeholder="Subject">
     <textarea id="templateBody" rows="12" placeholder="Body"></textarea>
-    <p class="help">Any <code>{{word}}</code> is a blank Claude fills from the hiring post, for example <code>{{company}}</code>, <code>{{role}}</code> and <code>{{name}}</code>. Everything else is sent exactly as written.</p>
+    <p class="help">Claude rewrites the body for each job in short, simple sentences. It keeps your greeting, sign-off and links, and uses only facts from About me and your template. The subject is sent as written, with any <code>{{word}}</code> filled from the post, for example <code>{{company}}</code>, <code>{{role}}</code> and <code>{{name}}</code>.</p>
   </section>
 
   <section>
@@ -35,7 +35,7 @@
     <input id="resume" type="file" accept="application/pdf" multiple>
     <ul id="resumeList"></ul>
     <p id="resumeInfo" class="help">No resume yet</p>
-    <p class="help">Add one PDF per kind of role and name it for that role, for example Backend.pdf and AI.pdf. Claude picks the best one for each job. You can change it before sending.</p>
+    <p class="help">Add one PDF per kind of role and name it for that role, for example Backend.pdf and AI.pdf. Claude picks the best one for each job. You can change it before sending an email.</p>
   </section>
 
   <section id="gmail">

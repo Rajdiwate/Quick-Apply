@@ -12,9 +12,9 @@ job hunting:
    field on the current page is filled from their profile and resume. They review, fix what is
    wrong, and move to the next step themselves.
 2. **Emailing recruiters from LinkedIn posts.** Hiring posts often say "send your resume to
-   name@company.com". The owner pastes that address into the extension, which drafts the email
-   from their template (filling the company, role and recruiter name from the post), shows an
-   editable preview, and sends it from their Gmail with their resume attached.
+   name@company.com". The owner pastes that address into the extension, which rewrites their
+   template for that post in short, simple sentences, picks the resume that fits, shows an
+   editable preview, and sends it from their Gmail with that resume attached.
 
 ## Why
 
@@ -29,7 +29,7 @@ glance and one click, without leaving the LinkedIn tab.
 - Fill all visible fields on the current page in one click, from free-form text the owner
   wrote about themselves plus their resume.
 - Draft and send a recruiter email from one pasted address, from the owner's Gmail, with the
-  resume attached, in the owner's own words.
+  best-fitting resume attached, built from the owner's own template and facts.
 - Work on any job form without site-specific code. Workday's custom widgets get best-effort
   support (below).
 - Be simple to set up and simple to use: one popup with two actions, one settings page.
@@ -101,12 +101,15 @@ glance and one click, without leaving the LinkedIn tab.
 
 ### Recruiter email text
 
-1. **Claude fills the template's blanks from the post (chosen).** Only `{{...}}` placeholders
-   change; everything else is the owner's words. Predictable and personal enough.
+1. **Claude fills the template's blanks from the post.** Only `{{...}}` placeholders change;
+   everything else is the owner's words. Chosen on 5 Dec 2026; replaced by option 3 for the
+   body on 6 Dec 2026, and still used for the subject.
 2. **Fixed template, owner types the blanks.** Rejected: the owner would type company and role
    every time, which is the chore being removed.
-3. **Claude rewrites the whole email per post.** Rejected: drifts from the owner's voice and
-   needs close reading every time.
+3. **Claude rewrites the body per post (chosen, 6 Dec 2026).** The owner applies to different
+   kinds of roles, so one fixed body fits few of them. Claude keeps the greeting, sign-off,
+   signature and links, writes short, simple sentences, and uses only facts from the profile and the template.
+   The preview stays editable, so the owner reads it before sending.
 
 ### Picking the post
 
@@ -165,7 +168,7 @@ Pressing Draft reads the page, asks Claude, and shows the preview:
 │ │ Hi Jane,                         │ │  ← editable
 │ │ I saw your post about ...        │ │
 │ └──────────────────────────────────┘ │
-│ 📎 resume.pdf                        │
+│ Resume:  [ Backend.pdf          ▾ ]  │
 │ ⚠ Emailed jane@acme.com for "SDE II" │
 │   2 days ago.         [ Send anyway ]│
 │                            [ Send ]  │
@@ -181,9 +184,12 @@ After Send: "Sent to jane@acme.com" and a "Done" button.
   contact details, links, work authorization, notice period, salary expectations, locations
   you'd relocate to, and answers you like to reuse for common questions."
 - Email template: subject line and body, each a textarea, with `{{company}}`, `{{role}}` and
-  `{{name}}` shown as examples. Any `{{word}}` is a blank Claude fills.
-- Resume: a file picker (PDF). Shows the current file name and size. One resume is used for
-  every form and every email; there is no per-job picker.
+  `{{name}}` shown as examples. Claude rewrites the body per job; the subject's `{{word}}`
+  blanks are filled from the post.
+- Resumes: a file picker for one or more PDFs, and a list of the stored files with their sizes
+  and a Remove link. A new file with a stored file's name replaces it. Each file is named for
+  the kind of role it fits (for example `Backend.pdf`, `AI.pdf`); Claude picks one per form and
+  per email from the names.
 - Gmail: "Sign in with Google" / "Signed in as x@gmail.com" with a "Sign out" link.
 - Save button; a line confirming the save.
 
@@ -216,9 +222,11 @@ see the expected shape, but nothing personal is in the repo.
    page context, without inventing anything about the owner. The profile text goes in the
    request with a cache breakpoint so repeated pages reuse it. The resume PDF is never sent to
    Claude: the profile is the single source of truth about the owner (decided 5 Dec 2026), and
-   the PDF is only uploaded to forms and attached to emails. Structured output
-   (`output_config.format`) returns `{ fills: [{ id, value, confidence }] }` where `value` is a
-   string, an option text, `true`/`false` for a checkbox, `"resume"` for a file input, or null.
+   the PDF is only uploaded to forms and attached to emails. Only the resume file names are
+   sent. Structured output (`output_config.format`) returns `{ fills: [{ id, value }], resume }`
+   where `value` is a string, an option text, `true`/`false` for a checkbox, `"resume"` for a
+   file input, or null, and `resume` names the file that best fits the page. An unknown name
+   falls back to the first resume. The popup says which file was uploaded.
 5. The content script applies the fills: set the value through the element's native value
    setter and dispatch `input` and `change` events (so React forms notice); for a `select` pick
    the matching option; for radios click the matching one; for checkboxes click if the state
@@ -240,19 +248,24 @@ next step if needed.
    element containing it whose text is at least 200 characters, capped at 4000 characters.
    LinkedIn's "…more" truncation is handled by reading the element's full text content, which
    includes the hidden part. If the address is not on the page, the post text is empty.
-2. Claude gets only the list of placeholder names and the post text, and returns
-   `{ role, values }`: a value per placeholder (null when the post does not say) and the job
-   title from the post or empty. The extension substitutes the values into the template itself,
-   so everything outside the blanks is sent byte-for-byte and a null keeps its `{{placeholder}}`
-   visible. (Changed after review on 5 Dec 2026: the template text never goes to Claude.)
-3. The preview shows To, Role, Subject and Body, all editable except To. Unfilled
+2. Claude gets the profile, the resume file names and the template body (cached), then the
+   subject's placeholder names and the post text. It returns `{ role, values, body, resume }`:
+   a value per subject placeholder (null when the post does not say), the job title, the body
+   rewritten for the post, and the best-fitting resume name, which the schema limits to the
+   stored names. The extension fills
+   the subject itself, so its wording never changes, and a null keeps its `{{placeholder}}`
+   visible. With no post, or an empty body, the template body is used with its blanks filled
+   locally; anything still unknown keeps Send blocked.
+   (6 Dec 2026: the body is rewritten per post. Before that, the template text never went to
+   Claude.)
+3. The preview shows To, Role, Subject, Body and a Resume dropdown, all editable except To. Unfilled
    `{{placeholders}}` are visible to the owner. Send is disabled while the subject or body still
    contains `{{`.
 4. On Send, the duplicate check runs on the final values: if the sent log has an entry with
    the same address (case-insensitive) and the same role (trimmed, case-insensitive) in the
    last 48 hours, show the warning and require "Send anyway". A different role to the same
    address sends without a warning.
-5. The message is built as RFC 2822 `multipart/mixed`: a `text/plain` part and the resume as
+5. The message is built as RFC 2822 `multipart/mixed`: a `text/plain` part and the chosen resume as
    `application/pdf`, base64. It is base64url-encoded and posted to
    `gmail/v1/users/me/messages/send` with the token from `chrome.identity.getAuthToken`. The
    `From` header is left out so Gmail sets the signed-in account.
@@ -262,8 +275,8 @@ next step if needed.
 ### Storage
 
 All in `chrome.storage.local` (with the `unlimitedStorage` permission so the resume fits):
-`apiKey`, `profile`, `templateSubject`, `templateBody`, `resume` (`{ name, base64 }`),
-`sentLog` (array). Nothing is synced. The API key is stored as entered; this is a single-user
+`apiKey`, `profile`, `templateSubject`, `templateBody`, `resumes` (array of `{ name, base64 }`),
+`sentLog` (array). Settings saved with the older single `resume` load as a one-item list. Nothing is synced. The API key is stored as entered; this is a single-user
 tool on the owner's own machine, and the key is only ever sent to `api.anthropic.com`.
 
 ### Permissions
@@ -318,8 +331,8 @@ DOM test environment. Claude and Gmail calls are mocked. No end-to-end browser t
 ### Costs
 
 Each page fill sends the profile (cached after the first page) and a few hundred tokens of
-field descriptions; about 2–3¢ per page on Sonnet. Each email draft sends only the template
-and the post; about 1–2¢. There is no other running cost.
+field descriptions; about 2–3¢ per page on Sonnet. Each email draft sends the profile, the
+template and the post; about 2–3¢. There is no other running cost.
 
 ## Left to the builder
 
@@ -350,3 +363,7 @@ and the post; about 1–2¢. There is no other running cost.
 - Builder's calls after the review: already-filled fields are skipped unless "Overwrite filled
   fields" is ticked; only the top frame is read in v1, with a hint when the form is embedded.
   (5 Dec 2026)
+- Several resumes, named by kind of role. Claude suggests one per email and per form; the email
+  preview has a dropdown to change it. Claude rewrites the email body per post in short, simple
+  sentences; the subject still only has its blanks filled. This replaces "one resume for
+  everything" and "the template text never goes to Claude". (6 Dec 2026)

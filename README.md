@@ -8,9 +8,9 @@ extension and pick "Fill this page". Every visible field is filled from your own
 next step yourself. It never presses Next or Submit.
 
 **Email recruiter.** When a LinkedIn post says "send your resume to someone@company.com", paste
-that address into the extension. It drafts the email from your template (filling the company,
-role and name from the post), shows an editable preview, and sends it from your Gmail with your
-resume attached when you click Send.
+that address into the extension. It rewrites your template for that job in short, simple
+sentences and picks the resume that fits best. You review and edit the email, change the resume
+if you like, and click Send. It goes from your Gmail with the resume attached.
 
 ## Install
 
@@ -31,12 +31,14 @@ Right-click the extension icon → Options (or click "Settings ⚙" in the popup
 - **About me**: free-form text about you: contact details, links, work authorization, notice
   period, salary expectations, where you'd relocate, and answers you like to reuse. Replace the
   example text. Say which questions you want left blank (for example demographic questions).
-- **Email template**: a subject and body. Any `{{word}}` is a blank Claude fills from the
-  hiring post; `{{company}}`, `{{role}}` and `{{name}}` are the usual ones. Everything else is
-  sent exactly as you wrote it. A blank the post does not answer stays visible as `{{word}}`
-  so you can fill it in before sending.
-- **Resume**: one PDF, used for every form upload and every email. It is never sent to Claude,
-  so put everything on it into "About me" too.
+- **Email template**: a subject and body. Claude rewrites the body for each job. It keeps your
+  greeting, sign-off and links, and uses only facts from "About me" and your template. The subject is sent as you
+  wrote it, with any `{{word}}` filled from the post; `{{company}}`, `{{role}}` and `{{name}}`
+  are the usual ones. A blank the post does not answer stays visible as `{{word}}` so you can
+  fill it in before sending.
+- **Resumes**: one or more PDFs. Name each for the kind of role it fits, for example
+  `Backend.pdf` and `AI.pdf`. Claude picks one for each form and email from its name. The PDFs
+  never go to Claude, so put everything on them into "About me" too.
 - **Gmail**: "Sign in with Google" after the setup below.
 
 ## Google Cloud setup (once)
@@ -70,7 +72,8 @@ parser has filled a step badly). Workday shows one step at a time: fill, review,
 yourself, repeat.
 
 **Emails**: open the post, click the extension, "Email recruiter", paste the address, "Draft".
-Edit the role, subject and body if you like, then "Send". If you emailed the same address for
+Edit the role, subject and body if you like. Change the resume if Claude picked the wrong one.
+Then "Send". If you emailed the same address for
 the same role in the last two days, it warns you first; a different role goes through without
 a warning.
 
@@ -86,12 +89,12 @@ a warning.
 
 Your profile, resume, API key and the log of sent emails live only in this browser's
 extension storage. When you fill a form, the page's field labels and options and your profile
-go to Anthropic. When you draft an email, only the post text and your template go to Anthropic.
-Your resume PDF never goes to Anthropic; it is uploaded to forms and attached to emails, which
-go to Google to be sent. The extension injects nothing into pages until you click an action.
+go to Anthropic. When you draft an email, the post text, your profile and your template go to
+Anthropic. Only your resume file names go to Anthropic, never the PDFs. The PDFs are uploaded to
+forms and attached to emails, which go to Google to be sent. The extension injects nothing into pages until you click an action.
 
-Model: `claude-sonnet-5-5`. Roughly 1–2¢ per email draft and 2–3¢ per form page, so $5 of
-credit covers a few hundred emails or a few dozen multi-step applications.
+Model: `claude-sonnet-5-5`. Roughly 2–3¢ per email draft and 2–3¢ per form page, so $5 of
+credit covers about two hundred emails or a few dozen multi-step applications.
 
 ## Development
 
