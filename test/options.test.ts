@@ -153,6 +153,20 @@ describe("settings page", () => {
     expect($("#saved").textContent).toBe("Click Save to apply");
   });
 
+  it("saves a link typed for a resume and keeps it when the file is replaced", async () => {
+    const { deps, saves } = setup(saved);
+    await initOptions(document, deps);
+    const link = document.querySelector<HTMLInputElement>("#resumeList li input")!;
+    link.value = " https://drive.example/cv ";
+    link.dispatchEvent(new Event("input"));
+    expect($("#saved").textContent).toBe("Click Save to apply");
+    await pick(pdf("%PDF-2", "cv.pdf"));
+    $("#save").click();
+    await tick();
+    expect(saves[0].resumes).toEqual([{ name: "cv.pdf", base64: btoa("%PDF-2"), link: "https://drive.example/cv" }]);
+    expect(document.querySelector<HTMLInputElement>("#resumeList li input")!.value).toBe("https://drive.example/cv");
+  });
+
   it("drops a removed resume on save", async () => {
     const ai = { name: "AI.pdf", base64: "QQ==" };
     const { deps, saves } = setup({ ...saved, resumes: [...saved.resumes, ai] });

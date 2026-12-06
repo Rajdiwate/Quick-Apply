@@ -1,4 +1,4 @@
-export type Resume = { name: string; base64: string };
+export type Resume = { name: string; base64: string; link?: string };
 
 export type Settings = {
   apiKey: string;

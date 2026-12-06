@@ -61,7 +61,15 @@ export async function initOptions(doc: Document, deps: OptionsDeps): Promise<voi
           showResumes();
           saved.textContent = UNSAVED;
         });
-        li.append(`${describeResume(r)} `, remove);
+        const link = doc.createElement("input");
+        link.type = "url";
+        link.placeholder = "Drive link for {{resume_link}} (optional)";
+        link.value = r.link ?? "";
+        link.addEventListener("input", () => {
+          r.link = link.value.trim() || undefined;
+          saved.textContent = UNSAVED;
+        });
+        li.append(`${describeResume(r)} `, remove, link);
         return li;
       }),
     );
@@ -75,7 +83,10 @@ export async function initOptions(doc: Document, deps: OptionsDeps): Promise<voi
       const picked = new Map(read.map((r) => [r.name, r]));
       // A stored name is replaced where it stands, so the first (fallback) resume stays first.
       resumes = [
-        ...resumes.map((r) => picked.get(r.name) ?? r),
+        ...resumes.map((r) => {
+          const p = picked.get(r.name);
+          return p ? { ...p, link: r.link } : r;
+        }),
         ...[...picked.values()].filter((r) => !resumes.some((x) => x.name === r.name)),
       ];
       showResumes();
