@@ -7,10 +7,10 @@ import { EMAIL_SYSTEM, FILL_SYSTEM } from "./prompts";
 import type { Settings } from "./storage";
 import { placeholders } from "./template";
 
-// Sonnet keeps each call cheap; the profile text is the single source of truth about the
+// Haiku keeps each call cheap; the profile text is the single source of truth about the
 // applicant (resume PDFs are only uploaded to forms and attached to emails; only their names come here).
-export const MODEL = "claude-sonnet-5-5";
-const BETAS = ["server-side-fallback-2026-07-01"];
+// No server-side fallback exists for Haiku 5.5, so a refusal is reported as is.
+export const MODEL = "claude-haiku-5-5";
 
 // An enum of the stored names, so structured outputs can only return an exact name.
 const resumeName = (s: Settings) => z.enum(s.resumes.map((r) => r.name) as [string, ...string[]]).nullable();
@@ -50,8 +50,6 @@ async function ask<S extends z.ZodType>(
     .stream({
       model: MODEL,
       max_tokens: 16000,
-      betas: BETAS,
-      fallbacks: "default",
       output_config: { effort: "medium", format: zodOutputFormat(schema) },
       system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
       messages,

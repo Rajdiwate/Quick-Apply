@@ -40,9 +40,9 @@ describe("planFills", () => {
     );
     expect(fills).toEqual({ fills: [{ id: "qa-1", value: "x" }], resume: "cv.pdf" });
     const req = calls[0];
-    expect(req.model).toBe("claude-sonnet-5-5");
-    expect(req.fallbacks).toBe("default");
-    expect(req.betas).toEqual(["server-side-fallback-2026-07-01"]);
+    expect(req.model).toBe("claude-haiku-5-5");
+    expect(req.fallbacks).toBeUndefined();
+    expect(req.betas).toBeUndefined();
     expect(req.output_config.effort).toBe("medium");
     expect(req.output_config.format.type).toBe("json_schema");
     expect(req.thinking).toBeUndefined();
