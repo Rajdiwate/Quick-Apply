@@ -1,12 +1,12 @@
 // The three flows, written against injected ports so they can be tested without Chrome.
 import type Anthropic from "@anthropic-ai/sdk";
 import type { FieldDesc, PageContext } from "../content/collect";
-import type { Fill, FillOutcome } from "../content/fill";
+import type { FillOutcome } from "../content/fill";
 import type { draftEmail as draftWithClaude, planFills } from "./claude";
 import { buildMime } from "./gmail";
 import type { DraftResult, FillResult, Request, SendResult } from "./messages";
 import { appendSent, findRecentDuplicate } from "./sentLog";
-import { missingForEmail, missingForFill, type SentEntry, type Settings } from "./storage";
+import { missingForEmail, missingForFill, pickResume, type SentEntry, type Settings } from "./storage";
 import { fillTemplate, hasUnfilled } from "./template";
 
 export type Ports = {
@@ -39,15 +39,18 @@ export async function fillPage(p: Ports, tabId: number, overwrite: boolean): Pro
   await p.inject(tabId);
   const collected: Collected = await p.tab(tabId, { type: "collect", overwrite });
   if (collected.fields.length === 0) {
-    return { filled: 0, blank: [], embedded: collected.hasIframes };
+    return { filled: 0, blank: [], embedded: collected.hasIframes, resume: null };
   }
-  const fills: Fill[] = await p.plan(p.client(s.apiKey), s, collected.fields, collected.context);
-  const outcome: FillOutcome = await p.tab(tabId, { type: "fill", fills, resume: s.resumes[0] ?? null });
+  const plan = await p.plan(p.client(s.apiKey), s, collected.fields, collected.context);
+  const resume = pickResume(s.resumes, plan.resume) ?? null;
+  const outcome: FillOutcome = await p.tab(tabId, { type: "fill", fills: plan.fills, resume });
   const labelOf = new Map(collected.fields.map((f) => [f.id, f.label || f.id]));
+  const uploaded = plan.fills.some((f) => f.value === "resume" && outcome.filled.includes(f.id));
   return {
     filled: outcome.filled.length,
     blank: outcome.blank.map((id) => labelOf.get(id) ?? id),
     embedded: false,
+    resume: uploaded ? (resume?.name ?? null) : null,
   };
 }
 

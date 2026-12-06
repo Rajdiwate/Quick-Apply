@@ -9,7 +9,7 @@ export type Request =
   | { type: "gmailSignIn" }
   | { type: "gmailSignOut" };
 
-export type FillResult = { filled: number; blank: string[]; embedded: boolean };
+export type FillResult = { filled: number; blank: string[]; embedded: boolean; resume: string | null };
 export type DraftResult = { role: string; subject: string; body: string; resumeName: string };
 export type SendResult = { sent: true } | { sent: false; duplicate: SentEntry };
 export type GmailStatus = { email: string | null };

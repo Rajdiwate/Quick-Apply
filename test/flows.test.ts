@@ -20,6 +20,7 @@ type Overrides = {
   settings?: Partial<Settings>;
   collect?: { fields: FieldDesc[]; context: PageContext; hasIframes: boolean };
   plan?: Fill[];
+  planResume?: string | null;
   fill?: { filled: string[]; blank: string[] };
   post?: string;
   draft?: { role: string; values: Record<string, string | null> };
@@ -54,7 +55,7 @@ function ports(o: Overrides = {}) {
     client: () => ({}) as Anthropic,
     plan: async () => {
       planCalls++;
-      return o.plan ?? [];
+      return { fills: o.plan ?? [], resume: o.planResume ?? null };
     },
     draft: async () => o.draft ?? { role: "", values: {} },
     token: async () => (o.token === undefined ? "tok" : o.token),
@@ -78,7 +79,7 @@ function ports(o: Overrides = {}) {
 describe("fillPage", () => {
   it("reports embedded form when no fields and iframes exist", async () => {
     const p = ports({ collect: { fields: [], context: ctx, hasIframes: true } });
-    expect(await fillPage(p, 1, false)).toEqual({ filled: 0, blank: [], embedded: true });
+    expect(await fillPage(p, 1, false)).toEqual({ filled: 0, blank: [], embedded: true, resume: null });
     expect(p.planCalls()).toBe(0);
     expect(p.injected()).toBe(1);
   });
@@ -92,7 +93,7 @@ describe("fillPage", () => {
       ],
       fill: { filled: ["qa-1"], blank: ["qa-2"] },
     });
-    expect(await fillPage(p, 1, false)).toEqual({ filled: 1, blank: ["Salary"], embedded: false });
+    expect(await fillPage(p, 1, false)).toEqual({ filled: 1, blank: ["Salary"], embedded: false, resume: null });
     expect(p.tabMessages[0]).toEqual({ type: "collect", overwrite: false });
     expect(p.tabMessages[1]).toMatchObject({
       type: "fill",
@@ -102,6 +103,29 @@ describe("fillPage", () => {
       ],
       resume: { name: "cv.pdf" },
     });
+  });
+
+  it("uploads the resume Claude picks and names it", async () => {
+    const ai = { name: "AI.pdf", base64: "QQ==" };
+    const p = ports({
+      settings: { resumes: [{ name: "cv.pdf", base64: "AA==" }, ai] },
+      collect: { fields: [f("qa-1", "Resume")], context: ctx, hasIframes: false },
+      plan: [{ id: "qa-1", value: "resume" }],
+      planResume: "AI.pdf",
+      fill: { filled: ["qa-1"], blank: [] },
+    });
+    expect(await fillPage(p, 1, false)).toEqual({ filled: 1, blank: [], embedded: false, resume: "AI.pdf" });
+    expect(p.tabMessages[1].resume).toEqual(ai);
+  });
+
+  it("falls back to the first resume when Claude names one that does not exist", async () => {
+    const p = ports({
+      collect: { fields: [f("qa-1", "Resume")], context: ctx, hasIframes: false },
+      plan: [{ id: "qa-1", value: "resume" }],
+      planResume: "Missing.pdf",
+      fill: { filled: ["qa-1"], blank: [] },
+    });
+    expect((await fillPage(p, 1, false)).resume).toBe("cv.pdf");
   });
 
   it("names missing settings", async () => {

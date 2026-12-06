@@ -30,15 +30,15 @@ const settings: Settings = {
 };
 
 describe("planFills", () => {
-  it("sends profile, resume and fields with the pinned request shape", async () => {
-    const { client, calls } = fakeClient({ fills: [{ id: "qa-1", value: "x" }] });
+  it("sends profile, resume names and fields with the pinned request shape", async () => {
+    const { client, calls } = fakeClient({ fills: [{ id: "qa-1", value: "x" }], resume: "cv.pdf" });
     const fills = await planFills(
       client,
       settings,
       [{ id: "qa-1", kind: "text", label: "First name", value: "", required: true }],
       { title: "t", url: "u", heading: "h" },
     );
-    expect(fills).toEqual([{ id: "qa-1", value: "x" }]);
+    expect(fills).toEqual({ fills: [{ id: "qa-1", value: "x" }], resume: "cv.pdf" });
     const req = calls[0];
     expect(req.model).toBe("claude-sonnet-5-5");
     expect(req.fallbacks).toBe("default");
@@ -49,6 +49,7 @@ describe("planFills", () => {
     expect(req.system[0].cache_control).toEqual({ type: "ephemeral" });
     const content = req.messages[0].content;
     expect(content[0].text).toContain("Name: Test");
+    expect(content[0].text).toContain('["cv.pdf"]');
     expect(content.map((c: any) => c.type)).toEqual(["text", "text"]);
     expect(content[0].cache_control).toEqual({ type: "ephemeral" });
     expect(content[1].text).toContain('"label":"First name"');
@@ -56,7 +57,7 @@ describe("planFills", () => {
   });
 
   it("never sends the resume PDF; the profile is the source of truth", async () => {
-    const { client, calls } = fakeClient({ fills: [] });
+    const { client, calls } = fakeClient({ fills: [], resume: null });
     await planFills(client, settings, [], { title: "", url: "", heading: "" });
     expect(JSON.stringify(calls[0])).not.toContain("application/pdf");
     expect(JSON.stringify(calls[0])).not.toContain("AA==");

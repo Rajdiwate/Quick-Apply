@@ -3,7 +3,6 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import type { BetaContentBlockParam, BetaMessageParam } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import { z } from "zod";
 import type { FieldDesc, PageContext } from "../content/collect";
-import type { Fill } from "../content/fill";
 import { EMAIL_SYSTEM, FILL_SYSTEM } from "./prompts";
 import type { Settings } from "./storage";
 import { placeholders } from "./template";
@@ -15,7 +14,10 @@ const BETAS = ["server-side-fallback-2026-07-01"];
 
 const FillsSchema = z.object({
   fills: z.array(z.object({ id: z.string(), value: z.union([z.string(), z.boolean(), z.null()]) })),
+  resume: z.string().nullable(),
 });
+
+export type FillPlan = z.infer<typeof FillsSchema>;
 
 const EmailSchema = z.object({ role: z.string(), values: z.record(z.string(), z.string().nullable()) });
 
@@ -54,20 +56,23 @@ async function ask<S extends z.ZodType>(
   }
 }
 
-/** One value per field, decided by Claude from the profile and page context. */
+/** One value per field and the best-fitting resume name, decided by Claude from the profile and page context. */
 export async function planFills(
   client: Anthropic,
   s: Settings,
   fields: FieldDesc[],
   context: PageContext,
-): Promise<Fill[]> {
+): Promise<FillPlan> {
   const content: BetaContentBlockParam[] = [
-    // The profile is the same on every page, so it ends the cached prefix.
-    { type: "text", text: `# About the applicant\n${s.profile}`, cache_control: { type: "ephemeral" } },
+    // The profile and resume names are the same on every page, so they end the cached prefix.
+    {
+      type: "text",
+      text: `# About the applicant\n${s.profile}\n\n# Resumes\n${JSON.stringify(s.resumes.map((r) => r.name))}`,
+      cache_control: { type: "ephemeral" },
+    },
     { type: "text", text: `# Page\n${JSON.stringify(context)}\n\n# Fields\n${JSON.stringify(fields)}` },
   ];
-  const { fills } = await ask(client, FILL_SYSTEM, content, FillsSchema);
-  return fills;
+  return ask(client, FILL_SYSTEM, content, FillsSchema);
 }
 
 /**

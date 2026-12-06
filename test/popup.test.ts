@@ -79,7 +79,7 @@ describe("popup", () => {
 
   it("runs fill with the overwrite flag and shows the summary", async () => {
     const { deps, requests } = setup(ready, {
-      fillPage: { ok: true, value: { filled: 14, blank: ["Salary", "Start date"], embedded: false } },
+      fillPage: { ok: true, value: { filled: 14, blank: ["Salary", "Start date"], embedded: false, resume: "AI.pdf" } },
     });
     await initPopup(document, deps);
     expect($<HTMLInputElement>("#overwrite").checked).toBe(false);
@@ -87,7 +87,7 @@ describe("popup", () => {
     $("#fill").click();
     await tick();
     expect(requests[1]).toEqual({ type: "fillPage", tabId: 7, overwrite: true });
-    expect($("#fillResult").textContent).toContain("Filled 14 fields, 2 left blank");
+    expect($("#fillResult").textContent).toContain("Filled 14 fields, 2 left blank. Uploaded AI.pdf");
     expect(Array.from(document.querySelectorAll("#blankList li")).map((li) => li.textContent)).toEqual([
       "Salary",
       "Start date",
@@ -95,7 +95,7 @@ describe("popup", () => {
   });
 
   it("shows the embedded hint", async () => {
-    const { deps } = setup(ready, { fillPage: { ok: true, value: { filled: 0, blank: [], embedded: true } } });
+    const { deps } = setup(ready, { fillPage: { ok: true, value: { filled: 0, blank: [], embedded: true, resume: null } } });
     await initPopup(document, deps);
     $("#fill").click();
     await tick();

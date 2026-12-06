@@ -101,7 +101,8 @@ export async function initPopup(doc: Document, deps: PopupDeps): Promise<void> {
     } else {
       const n = result.filled;
       const m = result.blank.length;
-      $("fillSummary").textContent = `Filled ${n} ${n === 1 ? "field" : "fields"}, ${m} left blank`;
+      const uploaded = result.resume ? `. Uploaded ${result.resume}` : "";
+      $("fillSummary").textContent = `Filled ${n} ${n === 1 ? "field" : "fields"}, ${m} left blank${uploaded}`;
       for (const label of result.blank) {
         const li = doc.createElement("li");
         li.textContent = label;
