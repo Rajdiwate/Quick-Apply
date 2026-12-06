@@ -27,7 +27,7 @@ folder. After each `npm run build`, click the reload icon on the extension card.
 Right-click the extension icon → Options (or click "Settings ⚙" in the popup).
 
 - **Anthropic API key**: from the [Anthropic Console](https://platform.claude.com). API use is
-  billed per request, separately from a Claude subscription. A page fill costs a few cents.
+  billed per request, separately from a Claude subscription. A page fill costs well under a cent.
 - **About me**: free-form text about you: contact details, links, work authorization, notice
   period, salary expectations, where you'd relocate, and answers you like to reuse. Replace the
   example text. Say which questions you want left blank (for example demographic questions).
@@ -93,8 +93,8 @@ go to Anthropic. When you draft an email, the post text, your profile and your t
 Anthropic. Only your resume file names go to Anthropic, never the PDFs. The PDFs are uploaded to
 forms and attached to emails, which go to Google to be sent. The extension injects nothing into pages until you click an action.
 
-Model: `claude-sonnet-5-5`. Roughly 2–3¢ per email draft and 2–3¢ per form page, so $5 of
-credit covers about two hundred emails or a few dozen multi-step applications.
+Model: `claude-haiku-5-5` at `medium` effort. Roughly 0.1–0.3¢ per email draft or form page, so
+$5 of credit covers a few thousand of them.
 
 ## Development
 

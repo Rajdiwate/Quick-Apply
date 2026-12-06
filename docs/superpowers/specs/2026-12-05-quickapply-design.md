@@ -58,8 +58,10 @@ glance and one click, without leaving the LinkedIn tab.
 
 - Chrome extension, Manifest V3.
 - Claude through the Anthropic API with the owner's own API key (billed separately from a
-  Claude subscription). Model `claude-sonnet-5-5` at effort `medium` (changed from Opus with the
-  owner on 5 Dec 2026 to keep the per-email cost low; emails are ~90% of use).
+  Claude subscription). Model `claude-haiku-5-5` at effort `medium` (changed from Opus with the
+  owner on 5 Dec 2026 to keep the per-email cost low, as emails are ~90% of use; then from
+  `claude-sonnet-5-5` to Haiku on 6 Dec 2026, about 20 times cheaper per token). Haiku 5.5 has
+  no server-side fallback, so a refusal is shown as is.
 - Gmail through the Gmail API, authorised with the Chrome identity API
   (`chrome.identity.getAuthToken`). This needs a one-time Google Cloud setup by the owner
   (below), and it only works with the Google account that the Chrome profile itself is signed
@@ -94,7 +96,7 @@ glance and one click, without leaving the LinkedIn tab.
 
 1. **Claude for every field (chosen).** The page's fields go to Claude in one request with the
    profile and resume; Claude returns a value for each. A single free-form profile is enough
-   and nothing is duplicated. Cost: a few seconds and a few cents per page.
+   and nothing is duplicated. Cost: a few seconds and well under a cent per page.
 2. **Rules first, Claude for the rest.** Rejected: with a free-form profile, the rules would
    just duplicate it in a second format.
 3. **Rules only.** Rejected: leaves every custom question blank, which is most of the typing.
@@ -331,8 +333,9 @@ DOM test environment. Claude and Gmail calls are mocked. No end-to-end browser t
 ### Costs
 
 Each page fill sends the profile (cached after the first page) and a few hundred tokens of
-field descriptions; about 2–3¢ per page on Sonnet. Each email draft sends the profile, the
-template and the post; about 2–3¢. There is no other running cost.
+field descriptions. Each email draft sends the profile, the template and the post. On Haiku 5.5
+($0.10 / $0.50 per million input / output tokens, 6 Dec 2026) either is roughly 0.1–0.3¢,
+thinking included. There is no other running cost.
 
 ## Left to the builder
 
@@ -341,8 +344,7 @@ template and the post; about 2–3¢. There is no other running cost.
 - Vite configuration for an MV3 build, lint and formatting setup.
 - Popup and settings styling (plain, readable, dark-mode aware; no design system).
 - How confidence is shown, if at all; the minimum is listing the blank fields.
-- Which SDK call shape to use; follow the current Anthropic TypeScript SDK docs, including
-  the recommended server-side fallback setting for `claude-opus-5-5`.
+- Which SDK call shape to use; follow the current Anthropic TypeScript SDK docs.
 
 ## Decisions made with the owner (for the record)
 
@@ -367,3 +369,6 @@ template and the post; about 2–3¢. There is no other running cost.
   preview has a dropdown to change it. Claude rewrites the email body per post in short, simple
   sentences; the subject still only has its blanks filled. This replaces "one resume for
   everything" and "the template text never goes to Claude". (6 Dec 2026)
+- Both calls run on `claude-haiku-5-5` at `medium` effort instead of `claude-sonnet-5-5`, to cut
+  the cost per call about 20 times; no quality eval yet, so the owner judges the first drafts
+  and fills. (6 Dec 2026)
