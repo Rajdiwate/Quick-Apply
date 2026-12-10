@@ -60,7 +60,8 @@ glance and one click, without leaving the LinkedIn tab.
 - Claude through the Anthropic API with the owner's own API key (billed separately from a
   Claude subscription). Model `claude-haiku-5-5` at effort `medium` (changed from Opus with the
   owner on 5 Dec 2026 to keep the per-email cost low, as emails are ~90% of use; then from
-  `claude-sonnet-5-5` to Haiku on 6 Dec 2026, about 20 times cheaper per token). Haiku 5.5 has
+  `claude-sonnet-5-5` to Haiku on 6 Dec 2026, about 20 times cheaper per token). Email drafts
+  run with thinking off; form fills keep Haiku's default adaptive thinking. Haiku 5.5 has
   no server-side fallback, so a refusal is shown as is.
 - Gmail through the Gmail API, authorised with the Chrome identity API
   (`chrome.identity.getAuthToken`). This needs a one-time Google Cloud setup by the owner
@@ -376,3 +377,6 @@ thinking included. There is no other running cost.
   and fills. (6 Dec 2026)
 - A link per resume fills `{{resume_link}}`, so the link always matches the attached file.
   (6 Dec 2026)
+- Email drafts run with thinking off. Drafts stayed close to the template, and thinking only
+  delayed the reply; the owner found drafts faster without it. Form fills still think.
+  (10 Dec 2026)

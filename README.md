@@ -96,7 +96,8 @@ go to Anthropic. When you draft an email, the post text, your profile and your t
 Anthropic. Only your resume file names go to Anthropic, never the PDFs. The PDFs are uploaded to
 forms and attached to emails, which go to Google to be sent. The extension injects nothing into pages until you click an action.
 
-Model: `claude-haiku-5-5` at `medium` effort. Roughly 0.1–0.3¢ per email draft or form page, so
+Model: `claude-haiku-5-5` at `medium` effort, with thinking off for email drafts so they come back
+faster. Roughly 0.1–0.3¢ per email draft or form page, so
 $5 of credit covers a few thousand of them.
 
 ## Development
