@@ -1,6 +1,10 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import type { BetaContentBlockParam, BetaMessageParam } from "@anthropic-ai/sdk/resources/beta/messages/messages";
+import type {
+  BetaContentBlockParam,
+  BetaMessageParam,
+  BetaThinkingConfigParam,
+} from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import { z } from "zod";
 import type { FieldDesc, PageContext } from "../content/collect";
 import { EMAIL_SYSTEM, FILL_SYSTEM } from "./prompts";
@@ -43,6 +47,7 @@ async function ask<S extends z.ZodType>(
   system: string,
   content: BetaContentBlockParam[],
   schema: S,
+  thinking?: BetaThinkingConfigParam,
 ): Promise<z.infer<S>> {
   const messages: BetaMessageParam[] = [{ role: "user", content }];
   // Streaming: headers arrive in seconds, so the fetch never trips Chrome's 30 s service-worker limit.
@@ -50,6 +55,7 @@ async function ask<S extends z.ZodType>(
     .stream({
       model: MODEL,
       max_tokens: 16000,
+      thinking,
       output_config: { effort: "medium", format: zodOutputFormat(schema) },
       system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
       messages,
@@ -100,5 +106,6 @@ export async function draftEmail(client: Anthropic, s: Settings, post: string): 
       text: `# Placeholders\n${JSON.stringify(placeholders(`${s.templateSubject}\n${s.templateBody}`))}\n\n# Post\n${post || "(not found on the page)"}`,
     },
   ];
-  return ask(client, EMAIL_SYSTEM, content, emailSchema(s));
+  // Thinking is off: the draft stays close to the template, and thinking only delayed the reply.
+  return ask(client, EMAIL_SYSTEM, content, emailSchema(s), { type: "disabled" });
 }

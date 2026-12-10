@@ -96,6 +96,13 @@ describe("draftEmail", () => {
     expect(schema.properties.resume.anyOf[0].enum).toEqual(["cv.pdf"]);
   });
 
+  it("drafts without thinking, so the reply starts at once", async () => {
+    const { client, calls } = fakeClient({ role: "", values: [], body: "b", resume: null });
+    await draftEmail(client, settings, "post");
+    expect(calls[0].thinking).toEqual({ type: "disabled" });
+    expect(calls[0].output_config.effort).toBe("medium");
+  });
+
   it("says when the post was not found", async () => {
     const { client, calls } = fakeClient({ role: "", values: [], body: "b", resume: null });
     await draftEmail(client, settings, "");
