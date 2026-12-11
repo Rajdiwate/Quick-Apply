@@ -7,7 +7,7 @@ import { buildMime } from "./gmail";
 import type { DraftResult, FillResult, Request, SendResult } from "./messages";
 import { appendSent, findRecentDuplicate } from "./sentLog";
 import { missingForEmail, missingForFill, pickResume, type SentEntry, type Settings } from "./storage";
-import { fillTemplate, hasUnfilled } from "./template";
+import { fillTemplate, hasUnfilled, placeholders } from "./template";
 
 export type Ports = {
   settings: () => Promise<Settings>;
@@ -62,7 +62,10 @@ export async function draftEmail(p: Ports, tabId: number, to: string): Promise<D
   await p.inject(tabId);
   const { post } = (await p.tab(tabId, { type: "findPost", email })) as { post: string };
   const draft = await p.draft(p.client(s.apiKey), s, post);
-  const found = Object.fromEntries(draft.values.map((v) => [v.name, v.value]));
+  // Only the template's own blanks take values from the post. A requested detail's blank is
+  // filled from the profile by Claude, or by hand in the preview.
+  const names = placeholders(`${s.templateSubject}\n${s.templateBody}`);
+  const found = Object.fromEntries(draft.values.filter((v) => names.includes(v.name)).map((v) => [v.name, v.value]));
   // The detected job title and a {{role}} blank are the same fact; use whichever Claude filled.
   const role = draft.role || found.role || "";
   const resume = pickResume(s.resumes, draft.resume);

@@ -192,6 +192,14 @@ describe("draftEmail", () => {
     expect((await draftEmail(noLink, 1, "jane@acme.com")).body).toBe("Resume: {{resume_link}}");
   });
 
+  it("never fills a detail's blank from the post", async () => {
+    const p = ports({
+      post: "We hire. Share your current CTC.",
+      draft: { role: "", values: [{ name: "current_ctc", value: "5 LPA" }], body: "Current CTC: {{current_ctc}}" },
+    });
+    expect((await draftEmail(p, 1, "jane@acme.com")).body).toBe("Current CTC: {{current_ctc}}");
+  });
+
   it("keeps the template body when the post is not found", async () => {
     const p = ports({ post: "", draft: { role: "", values: [{ name: "name", value: null }], body: "Hi there, tailored." } });
     expect((await draftEmail(p, 1, "jane@acme.com")).body).toBe("b {{name}}");
