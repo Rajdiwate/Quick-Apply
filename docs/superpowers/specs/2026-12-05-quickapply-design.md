@@ -248,6 +248,11 @@ next step if needed.
 
 ### Drafting and sending an email
 
+Before anything else, the popup checks the sent log for the address alone: if it was emailed in
+the last 48 hours, for any role, it shows "Emailed jane@acme.com for "SDE II" 1 day ago." with
+"Draft anyway", and no Claude call is made until the owner clicks it. Only the address is known
+before the draft names the role, so any role counts here; the check on Send below still applies.
+
 1. The popup sends "find post" with the address to the content script. The content script
    searches the page's visible text for the address; the post is the smallest ancestor
    element containing it whose text is at least 200 characters, capped at 4000 characters.
@@ -266,6 +271,11 @@ next step if needed.
 3. The preview shows To, Role, Subject, Body and a Resume dropdown, all editable except To. Unfilled
    `{{placeholders}}` are visible to the owner. Send is disabled while the subject or body still
    contains `{{`.
+   The draft is kept per tab in `chrome.storage.session`, so closing the popup loses nothing:
+   the worker saves "drafting", then the draft or its error, and the popup saves every edit.
+   Reopening the popup on that tab shows the preview as it was left, or "Drafting…" until the
+   draft lands, or the error once. A draft still "drafting" after 2 minutes counts as cut off.
+   Back, Send and closing the tab discard it; Chrome empties session storage when it quits.
 4. On Send, the duplicate check runs on the final values: if the sent log has an entry with
    the same address (case-insensitive) and the same role (trimmed, case-insensitive) in the
    last 48 hours, show the warning and require "Send anyway". A different role to the same
@@ -380,3 +390,8 @@ thinking included. There is no other running cost.
 - Email drafts run with thinking off. Drafts stayed close to the template, and thinking only
   delayed the reply; the owner found drafts faster without it. Form fills still think.
   (10 Dec 2026)
+- Each tab's email draft is kept in session storage, so a click outside the popup no longer
+  loses it. Chosen over moving to Chrome's side panel, which would need a new permission and
+  would stay open across tabs. (11 Dec 2026)
+- The sent log is also checked before drafting, by address alone, so no tokens go to an email
+  that would only trigger the duplicate warning. (11 Dec 2026)

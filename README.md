@@ -10,7 +10,9 @@ next step yourself. It never presses Next or Submit.
 **Email recruiter.** When a LinkedIn post says "send your resume to someone@company.com", paste
 that address into the extension. It rewrites your template for that job in short, simple
 sentences and picks the resume that fits best. You review and edit the email, change the resume
-if you like, and click Send. It goes from your Gmail with the resume attached.
+if you like, and click Send. It goes from your Gmail with the resume attached. If you emailed
+that address in the last two days, it says so before drafting, so no credit is spent by mistake.
+Closing the popup keeps the draft: open it again on the same tab to carry on.
 
 ## Install
 
