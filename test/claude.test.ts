@@ -2,6 +2,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it } from "vitest";
 import { draftEmail, planFills } from "../src/lib/claude";
 import type { Settings } from "../src/lib/storage";
+import { EMAIL_SYSTEM } from "../src/lib/prompts";
 
 function fakeClient(reply: unknown, stop = "end_turn") {
   const calls: any[] = [];
@@ -108,5 +109,17 @@ describe("draftEmail", () => {
     await draftEmail(client, settings, "");
     const text = calls[0].messages[0].content.map((c: any) => c.text).join("\n");
     expect(text).toContain("(not found on the page)");
+  });
+});
+
+describe("EMAIL_SYSTEM", () => {
+  it("adds only the listed details a post asks for, with a blank for each the profile lacks", () => {
+    for (const label of ["current CTC", "expected CTC", "notice period", "current location", "total experience", "earliest joining date"]) {
+      expect(EMAIL_SYSTEM).toContain(label);
+    }
+    for (const blank of ["current_ctc", "expected_ctc", "notice_period", "current_location", "total_experience", "joining_date"]) {
+      expect(EMAIL_SYSTEM).toContain(`{{${blank}}}`);
+    }
+    expect(EMAIL_SYSTEM).not.toContain("Leave out salary, notice period and other personal details unless the template already has them.");
   });
 });
