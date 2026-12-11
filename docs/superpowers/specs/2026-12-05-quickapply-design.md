@@ -395,3 +395,7 @@ thinking included. There is no other running cost.
   would stay open across tabs. (11 Dec 2026)
 - The sent log is also checked before drafting, by address alone, so no tokens go to an email
   that would only trigger the duplicate warning. (11 Dec 2026)
+- When a post asks for current or expected CTC, notice period, current location, total
+  experience or earliest joining date, the draft adds those lines from the profile, with a blank
+  for any the profile lacks; other requests in the post are still ignored. Design:
+  `docs/superpowers/specs/2026-12-11-requested-details-design.md`. (11 Dec 2026)

@@ -12,7 +12,9 @@ that address into the extension. It rewrites your template for that job in short
 sentences and picks the resume that fits best. You review and edit the email, change the resume
 if you like, and click Send. It goes from your Gmail with the resume attached. If you emailed
 that address in the last two days, it says so before drafting, so no credit is spent by mistake.
-Closing the popup keeps the draft: open it again on the same tab to carry on.
+Closing the popup keeps the draft: open it again on the same tab to carry on. When a post asks you to
+share current or expected CTC, notice period, location, experience or joining date, the draft adds
+those lines from your profile; any your profile lacks show as `{{blanks}}` to fill in.
 
 ## Install
 
