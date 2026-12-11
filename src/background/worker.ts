@@ -1,6 +1,7 @@
 // Service worker: routes popup/options requests to the flows and owns every network call.
 import Anthropic from "@anthropic-ai/sdk";
 import { draftEmail as draftWithClaude, makeClient, planFills } from "../lib/claude";
+import { rememberDraft, sessionDrafts } from "../lib/drafts";
 import { draftEmail, fillPage, sendEmail, type Ports } from "../lib/flows";
 import { getToken, GmailAuthError, sendMail, signedInEmail, signOut } from "../lib/gmail";
 import { withKeepAlive } from "../lib/keepalive";
@@ -59,7 +60,8 @@ async function handle(req: Request): Promise<unknown> {
     case "fillPage":
       return fillPage(ports, req.tabId, req.overwrite);
     case "draftEmail":
-      return draftEmail(ports, req.tabId, req.to);
+      // Saved per tab, so a popup closed mid-draft still finds the draft when it opens again.
+      return rememberDraft(sessionDrafts, req.tabId, req.to, () => draftEmail(ports, req.tabId, req.to), describeError);
     case "sendEmail":
       return sendEmail(ports, req);
     case "gmailStatus":
@@ -80,6 +82,8 @@ export function describeError(err: unknown): string {
   if (err instanceof GmailAuthError || err instanceof Error) return err.message;
   return String(err);
 }
+
+chrome.tabs.onRemoved.addListener((tabId) => void sessionDrafts.clear(tabId));
 
 chrome.runtime.onMessage.addListener((req: Request, _sender, sendResponse: (r: Response<unknown>) => void) => {
   withKeepAlive(() => handle(req), { ping: () => chrome.runtime.getPlatformInfo() }).then(
