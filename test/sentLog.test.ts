@@ -19,6 +19,12 @@ describe("sentLog", () => {
     ).toBeUndefined();
   });
 
+  it("with no role, finds the latest email to the address for any role", () => {
+    const later = { to: "jane@acme.com", role: "Staff", sentAt: "2026-12-05T09:00:00Z" };
+    expect(findRecentDuplicate([entry, later], " JANE@acme.com", null, now)).toEqual(later);
+    expect(findRecentDuplicate([entry], "bob@acme.com", null, now)).toBeUndefined();
+  });
+
   it("appends and drops entries older than 90 days", () => {
     const old = { to: "a@b.c", role: "x", sentAt: "2026-09-01T00:00:00Z" };
     const result = appendSent([old], { to: "n@b.c", role: "y", sentAt: now.toISOString() }, now);

@@ -7,17 +7,17 @@ function norm(s: string): string {
   return s.trim().replace(/\s+/g, " ").toLowerCase();
 }
 
-/** The most recent entry with the same address and role inside the window, if any. */
+/** The most recent entry with the same address and role (any role when null) inside the window, if any. */
 export function findRecentDuplicate(
   log: SentEntry[],
   to: string,
-  role: string,
+  role: string | null,
   now: Date,
   windowMs = 48 * HOUR,
 ): SentEntry | undefined {
   const since = now.getTime() - windowMs;
   return log
-    .filter((e) => norm(e.to) === norm(to) && norm(e.role) === norm(role))
+    .filter((e) => norm(e.to) === norm(to) && (role === null || norm(e.role) === norm(role)))
     .filter((e) => Date.parse(e.sentAt) >= since)
     .sort((a, b) => Date.parse(b.sentAt) - Date.parse(a.sentAt))[0];
 }
